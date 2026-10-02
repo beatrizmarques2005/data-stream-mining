@@ -1,0 +1,12 @@
+# Baseline dependencies (listed in the upstream README; upstream has no requirements.txt).
+# Pin exact versions after M2 with: pip freeze > requirements-lock.txt
+numpy
+scipy
+matplotlib
+tqdm
+river
+evolvingfuzzysystems
+scikit-posthocs
+pandas
+pyyaml
+jupyter
