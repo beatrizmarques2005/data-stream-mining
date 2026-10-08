@@ -1,6 +1,6 @@
 # 🌊 Data Stream Mining — Final Research Project
 
-**Data Stream Mining · Data Science Degree · NOVA IMS**
+**Data Stream Mining · Data Science & Advanced Analytics Degree · NOVA IMS**
 
 > Group capstone (40% of the final grade). Starting from the evolving neuro-fuzzy baseline **UnimNeuron-EvolvingNF** (FUZZ-IEEE 2026), we reproduce the baseline, formulate one focused research question, implement an isolated extension, evaluate it under a prequential streaming protocol, and report the findings in an IEEE-style conference paper.
 
@@ -77,10 +77,20 @@ data-stream-mining/
 ## ⚙️ Setup & Reproduction
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
+# macOS / Linux
+python3 -m venv .venv
+source venv/bin/activate
 pip install -r requirements.txt
+```
 
+```powershell
+# Windows (PowerShell)
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+```bash
 # Reproduce the baseline (M3)
 cd baseline
 python exp_sota_comparison.py
