@@ -2,9 +2,9 @@
 # Do not change after seeing results; log any unavoidable change in CONTRIBUTIONS.md.
 
 project:
-  topic_code: TBD          # T01–T30 or CUSTOM
-  group_id: TBD            # e.g. FP-Txx from the Registration Sheet
-  research_question: "TBD"
+  topic_code: T12
+  group_id: FP-T12
+  research_topic: "DDM vs EDDM vs ADWIN: Detector Choice Matters"
 
 baseline:
   repository: https://github.com/pdecampossouza/UnimNeuron-EvolvingNF
