@@ -1,217 +1,124 @@
-# [Paper Title: Concise Description of the Research Question]
+# DDM vs EDDM vs ADWIN: Does Drift Detector Choice Matter?
 
-**Authors:** [Student 1], [Student 2], [Student 3], [Student 4], [Student 5]
+**Authors:** Beatriz Marques, Joana Geraldes, Laura Bernhard, José Brites, Rodrigo Gaspar
 NOVA Information Management School (NOVA IMS), Universidade NOVA de Lisboa, Lisbon, Portugal
 
-> **How to use this template:** it mirrors the official IEEE course template section by section. Replace every `[placeholder]` and delete the `<!-- ... -->` instructions once a section is written (they are invisible when rendered on GitHub). Do not change the section order. When the draft is stable, move the text into the official IEEE LaTeX template; do not alter margins, columns, fonts or spacing. Avoid "superior", "best" or "novel" in the title unless the evidence and literature support it. For groups of 4, delete Student 5.
-
----
-
-## Abstract
-
-<!-- Write LAST. Compactly: (1) problem/context, (2) gap or RQ, (3) investigation/method, (4) experimental setting, (5) principal result, (6) significance. Report central evidence; avoid vague phrases such as "excellent results". -->
-
-[Self-contained abstract.]
-
-**Keywords:** data streams, online learning, evolving neuro-fuzzy systems, UnimNeuron, [topic keyword], [topic keyword]
+*Progress report draft, 27 November 2026. Preliminary results; final paper due 11 December.*
 
 ---
 
 ## I. Introduction
 
-<!-- P1 broader context and why the problem matters. P2 concrete limitation/phenomenon. P3 research gap. P4 explicit research question + investigation. P5 contributions (+ optional one-sentence paper organization). Do not turn this into the literature review. Do not claim superiority before showing evidence. -->
+Data streams are processed one observation at a time, and the relation between inputs and labels can change over time (concept drift). A model that never adapts loses accuracy after a drift. Drift detectors monitor the model's error and raise an alarm so the learner can adapt.
 
-[P1: Data streams require learning systems that process observations sequentially under resource constraints and changing distributions [refs]. Replace with your real motivation.]
+Detectors differ in what they monitor and how they decide. DDM tracks the error rate, EDDM tracks the distance between errors, and ADWIN keeps an adaptive window and compares sub-windows. Their trade-offs (how fast they react, how often they raise false alarms, how quickly the learner recovers) are rarely compared under one protocol.
 
-[P2: Concrete limitation or phenomenon.]
-
-[P3: Research gap and why it matters.]
-
-[P4: Research question and summary of the investigation.]
-
-**Research question (RQ):** [ ]
+**Research question (RQ):** Does the choice of drift detector (DDM, EDDM or ADWIN) change detection latency, false alarm rate and recovery speed on streams with known drift?
 
 **Contributions:**
-
-- We investigate [specific unanswered question].
-- We propose / implement / analyse [specific intervention or characterization].
-- We evaluate it under [protocol] using [streams / baselines / metrics].
-- We provide evidence about [performance / compactness / stability / interpretability].
+- A single prequential protocol where the three detectors are compared on the same streams, seeds and learner.
+- Three metrics defined on streams with known drift points: latency, false alarm rate and recovery speed.
+- Preliminary evidence on three synthetic streams with abrupt, recurring and gradual drift.
 
 ---
 
 ## II. Background and Related Work
 
-<!-- Background = concepts needed to understand the paper. Related Work = what prior research attempted around your RQ. NOT a dissertation-scale review. End by stating what remains unresolved and why your RQ follows. -->
-
 ### II-A. Data Stream Mining and Online Learning
+Prequential (test-then-train) evaluation predicts each observation before learning from it. Drift is a change in the data-generating process; it can be abrupt, gradual or recurring.
 
-<!-- Keep/adapt/delete depending on topic. Define only needed concepts (one-pass learning, prequential evaluation, drift). -->
+### II-B. Drift detectors
+- **DDM** monitors the online error rate and its standard deviation. It signals a warning and then a drift when the error exceeds its recorded minimum by a set number of standard deviations.
+- **EDDM** monitors the distance between consecutive errors, which makes it more sensitive to gradual drift.
+- **ADWIN** keeps a variable-length window and drops the older part when two sub-windows have significantly different means.
 
-[Minimum stream-learning background. Foundational references: Domingos & Hulten; Gama et al.]
+### II-C. Baseline
+The project builds on the UnimNeuron-EvolvingNF baseline. *[Group to complete: cite Souza et al. and describe the rule/cloud mechanism relevant to drift.]*
 
-### II-B. Evolving Neuro-Fuzzy Systems and UnimNeuron
-
-<!-- Only the parts of the baseline needed by your topic: what a rule/cloud is, how the baseline evolves, the relevant UnimNeuron mechanism. Cite the published baseline. Do not present your group's changes as part of the original paper. -->
-
-[Relevant concepts, citing the published UnimNeuron baseline.]
-
-### II-C. Topic-Specific Related Work
-
-<!-- Start from the Expanded Research Topics Catalogue. Organize by mechanisms/ideas, not "Paper A..., Paper B...". Conclude with the unresolved question your project addresses. -->
-
-[Synthesis of the literature on your topic (pruning, drift detection, adaptive aggregation, anomalies, imbalance, interpretability, ...) and the remaining gap.]
+*[Group to complete: references for DDM (Gama et al.), EDDM (Baena-García et al.), ADWIN (Bifet & Gavaldà). Verify each manually.]*
 
 ---
 
-## III. Baseline and Proposed Approach
+## III. Proposed Investigation
 
-<!-- The reader must distinguish: (A) what the published baseline already does, (B) the limitation that motivates the project, (C) exactly what your group changed, added, measured or tested. -->
-
-### III-A. Baseline Architecture
-
-<!-- Only baseline components relevant to the RQ. Cite the original paper/repository. Equations, pseudocode or a diagram only if they improve understanding or reproducibility. -->
-
-[Baseline mechanism your work builds on.]
-
-### III-B. Research Motivation and Limitation
-
-[What remains uncertain, limited, untested or improvable in the baseline.]
-
-### III-C. Proposed Extension or Investigation
-
-<!-- Define what state is stored, when adaptation is triggered, new parameters, what remains unchanged. For analysis-only projects, describe the new experimental characterization instead of inventing a modification. -->
+This is an analysis project. The learner is unchanged; a detector is attached to its error signal and, on alarm, the learner is reset.
 
 | Aspect | Description |
 |---|---|
-| State stored | [ ] |
-| Trigger | [ ] |
-| New parameters | [ ] |
-| Unchanged from baseline | [ ] |
-
-[Description precise enough for another researcher to reproduce.]
+| State stored | Detector statistics over the binary error signal |
+| Trigger | Detector alarm |
+| Action on alarm | Learner reset |
+| Unchanged | Stream order, learner, evaluation protocol |
 
 ---
 
 ## IV. Experimental Setup
 
-<!-- Must make a FAIR comparison reproducible. Temporal order and evaluation protocol are part of the method. -->
+### IV-A. Streams
+Three synthetic streams generated with `river`, 12 000 samples each, with known drift points.
 
-### IV-A. Datasets and Streams
+| Stream | Samples | Features | Drift type | True drift points |
+|---|---:|---:|---|---|
+| SEA (10% noise) | 12 000 | 3 | Abrupt, 4 concepts | 3000, 6000, 9000 |
+| Sine | 12 000 | 2 | Recurring, 2 concepts | 3000, 6000, 9000 |
+| Hyperplane (5% noise) | 12 000 | 6 | Gradual, width 2000 | 6000 |
 
-<!-- Source/provenance, sample count, features/classes, temporal order, preprocessing, live or replayed. -->
+### IV-B. Evaluation protocol
+For each sample: predict, record the error (0/1), learn, then update the detector. On an alarm, the learner is re-created.
 
-[Streams used and why they suit the RQ.]
+### IV-C. Metrics
+- **Latency:** samples between a true drift and the first alarm inside a 500-sample tolerance window, averaged over detected drifts.
+- **False alarm rate:** alarms not matching any true drift, per 1000 samples.
+- **Recovery speed:** samples after a drift until accuracy (window of 100) reaches 95% of its pre-drift value.
+- **Missed drifts:** true drifts with no alarm in the tolerance window.
 
-**Table I.** [Dataset summary]
+### IV-D. Implementation
+Code in `extension/drift.py`, run with `experiments/run_t12.py`.
 
-| Stream | Samples | Features | Classes |
-|---|---:|---:|---:|
-| [ ] | [ ] | [ ] | [ ] |
-
-### IV-B. Evaluation Protocol
-
-<!-- Test-then-train / prequential order. State warm-up, delayed labels, windowed metrics, drift markers if used. -->
-
-[Exact observation-by-observation evaluation sequence.]
-
-### IV-C. Baselines
-
-<!-- At minimum the original baseline you modify/analyse. All methods see the same observations, same order, same metric definitions. -->
-
-[Comparison methods and why each is relevant.]
-
-### IV-D. Metrics
-
-<!-- Metrics must answer the RQ: predictive, structural, drift, interpretability, runtime/memory. Give formulas for non-standard metrics. -->
-
-[Metric definitions.]
-
-### IV-E. Implementation and Reproducibility Details
-
-<!-- Repository/version, packages, hyperparameters, seeds/repetitions, hardware if relevant. Do not hide parameter choices in source code only. -->
-
-**Table II.** [Hyperparameters]
-
-| Parameter | Value / Selection Rule |
+| Parameter | Value |
 |---|---|
-| [ ] | [ ] |
-| Random seeds | [ ] |
+| DDM | warm_start 30, warning 2.0, drift 3.0 |
+| EDDM | warm_start 30, alpha 0.95, beta 0.9 |
+| ADWIN | delta 0.002 |
+| Learner (current) | River Hoeffding Tree |
+| Seeds | 42–46 |
+
+**Current limitation:** the learner is a Hoeffding Tree, not UnimNeuron. Swapping it in is the next step (the loop takes any model factory).
 
 ---
 
-## V. Results and Discussion
+## V. Preliminary Results
 
-<!-- RESULTS = what happened. DISCUSSION = why it may have happened. Every major figure/table answers an RQ, hypothesis or methodological claim. Negative results are valid if the experiment is rigorous. No causal language unless the design supports it. The subsections are a menu: combine/remove when justified. -->
+**Table I.** Mean over 5 seeds (std in the CSV `results/t12/metrics_summary.csv`).
 
-### V-A. Predictive Performance
+| Stream | Detector | Latency | False alarms /1000 | Recovery | Missed (of drifts) |
+|---|---|---:|---:|---:|---:|
+| SEA | ADWIN | 235.0 | 0.1 | 364.9 | 2.2 of 3 |
+| SEA | DDM | 267.8 | 0.2 | 305.8 | 2.0 of 3 |
+| SEA | EDDM | 315.5 | 0.4 | 311.9 | 1.6 of 3 |
+| Sine | ADWIN | 32.1 | 0.2 | 170.7 | 0 of 3 |
+| Sine | DDM | 24.1 | 0.1 | 158.1 | 0 of 3 |
+| Sine | EDDM | 28.6 | 1.3 | 189.3 | 0 of 3 |
+| Hyperplane | ADWIN | 303.0 | 0.2 | 198.6 | 0.6 of 1 |
+| Hyperplane | DDM | 238.3 | 0.1 | 164.2 | 0.4 of 1 |
+| Hyperplane | EDDM | 265.3 | 0.5 | 102.6 | 0.4 of 1 |
 
-<!-- Report evidence that directly addresses the RQ. Don't describe every number; emphasize relevant patterns and uncertainty. -->
+Figures: `results/t12/*_detections.png` (to be generated by `run_t12.py`).
 
-[Text]
-
-**Table III.** [Caption: what is shown + experimental context]
-
-| Method | [Metric 1] | [Metric 2] |
-|---|:---:|:---:|
-| Baseline | [ ] | [ ] |
-| Proposed | [ ] | [ ] |
-
-### V-B. Structural and Complexity Analysis
-
-<!-- Rule count, active features, pruning/merge events, operator distribution, stability, memory/time. A performance-neutral result can matter if the model is smaller, more stable, faster or more interpretable. -->
-
-[Text]
-
-### V-C. Topic-Specific Analysis
-
-<!-- Adapt to drift recovery, anomaly signals, interpretability, imbalance, operator behaviour, etc. -->
-
-[Analysis unique to your topic.]
-
-![Fig. 1. Caption stating what is shown and under which experimental context.](figures/fig1.png)
-
-### V-D. Statistical Analysis
-
-<!-- Only when justified by the design. Report effect sizes/uncertainty; a p-value is not practical importance. Otherwise justify why descriptive evidence is enough. -->
-
-[Statistical comparisons or justification.]
-
-### V-E. Discussion
-
-<!-- Observation -> mechanism -> literature connection -> trade-off -> limitation. Discuss unexpected and negative results explicitly. -->
-
-[Interpretation, trade-offs and limits of generalization.]
+**Observations**
+- On Sine (clear recurring drift) all detectors react within about 30 samples; DDM is fastest and EDDM raises the most false alarms (1.3 per 1000).
+- On SEA, detectors miss on average 1.6–2.2 of 3 drifts. The 10% label noise makes the error signal noisy, and the drifts between SEA variants change the error rate little.
+- On Hyperplane, DDM detects fastest; EDDM recovers fastest with low variability.
+- Standard deviations are large relative to the gaps on SEA and Hyperplane, so these differences are not yet conclusive.
 
 ---
 
-## VI. Conclusions and Future Work
-
-<!-- Direct answer to RQ -> key evidence -> main limitation/trade-off -> realistic future work. No new experiments, datasets, citations or claims. -->
-
-[Conclusion.]
-
-**Future work:** [ ]
-
----
+## VI. Next Steps (until 11 December)
+- Replace the Hoeffding Tree with UnimNeuron-EvolvingNF.
+- Add the passive baseline (no detector) to quantify the benefit of detection.
+- Add Elec2 as a real-data check (no known drift points, so only accuracy and alarm count).
+- Sensitivity to detector parameters and statistical tests across seeds.
+- Write the final paper in the IEEE template.
 
 ## References
-
-<!-- Add topic-specific references from Subkit 2 and your literature search. Verify every reference manually (title, authors, venue, year, pages, DOI) against an authoritative source. Never trust LLM-generated references. In LaTeX these go in references.bib. -->
-
-1. [Souza et al., UnimNeuron baseline]
-2. [ ]
-3. [ ]
-
----
-
-## Pre-Submission Checklist
-
-- [ ] Title, abstract, introduction, RQ, captions and conclusion tell the same story
-- [ ] Every claim has evidence in a table, figure or reference
-- [ ] All references verified and support the sentences they are attached to
-- [ ] Baseline and variants compared under identical conditions
-- [ ] Seeds, versions, hyperparameters and scripts recorded
-- [ ] All `[placeholders]` and instructions removed
-- [ ] Ported to the official IEEE template without changing layout
-- [ ] Every member can explain all code, equations and figures
+*[To verify manually before submission.]*
