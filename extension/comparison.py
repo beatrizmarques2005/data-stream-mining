@@ -1,9 +1,3 @@
-from pathlib import Path
-ROOT = Path.cwd().resolve().parent
-BASELINE = ROOT/"baseline"
-OUT = ROOT/"results"/"baseline"
-OUT.mkdir(parents=True, exist_ok=True)
-
 from river import datasets
 from river.datasets import synth   
 import numpy as np
@@ -57,7 +51,7 @@ def build_recurring_sine(n_samples=12000, drift_points=(3000, 6000, 9000), seed=
     return np.asarray(X_list, dtype=float), np.asarray(y_list, dtype=int)
 
 # DATASET 5: ElecReal2
-def load_elecreal2(root_dir=ROOT):
+def load_elecreal2(root_dir):
     """Load ElecReal2 (elec2) from local repo if available, otherwise from River."""
     # Check common baseline/data paths first
     candidates = list(root_dir.rglob("*elec*2*.csv")) + list(root_dir.rglob("*elec*2*.arff"))
