@@ -1,8 +1,15 @@
+from pathlib import Path
+ROOT = Path.cwd().resolve().parent
+BASELINE = ROOT/"baseline"
+OUT = ROOT/"results"/"baseline"
+OUT.mkdir(parents=True, exist_ok=True)
+
 from river import datasets
 from river.datasets import synth   
 import numpy as np
 import pandas as pd
 
+# DATASET 1: SEA Concepts
 def build_abrupt_sea(n_samples=12000, drift_points=(3000, 6000, 9000), seed=42):
     """Abrupt drift stream built by switching SEA concept thresholds at known indices."""
     variants = [0, 1, 2, 3]
@@ -16,7 +23,7 @@ def build_abrupt_sea(n_samples=12000, drift_points=(3000, 6000, 9000), seed=42):
             y_list.append(int(y))
     return np.asarray(X_list, dtype=float), np.asarray(y_list, dtype=int)
 
-
+# DATASET 2: Rotating Hyperplane
 def build_gradual_hyperplane(n_samples=12000, seed=42):
     """Gradual drift stream using Rotating Hyperplane (continuous boundary rotation)."""
     gen = synth.Hyperplane(
@@ -33,7 +40,9 @@ def build_gradual_hyperplane(n_samples=12000, seed=42):
         y_list.append(int(y))
     return np.asarray(X_list, dtype=float), np.asarray(y_list, dtype=int)
 
+# DATASET 3: STAGGER Concepts
 
+# DATASET 4. Sine1 / Sine2
 def build_recurring_sine(n_samples=12000, drift_points=(3000, 6000, 9000), seed=42):
     """Recurring drift stream cycling Sine classification functions: F0 -> F1 -> F0 -> F1."""
     functions = [0, 1, 0, 1]
@@ -47,7 +56,7 @@ def build_recurring_sine(n_samples=12000, drift_points=(3000, 6000, 9000), seed=
             y_list.append(int(y))
     return np.asarray(X_list, dtype=float), np.asarray(y_list, dtype=int)
 
-
+# DATASET 5: ElecReal2
 def load_elecreal2(root_dir=ROOT):
     """Load ElecReal2 (elec2) from local repo if available, otherwise from River."""
     # Check common baseline/data paths first
