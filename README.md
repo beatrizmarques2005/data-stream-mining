@@ -2,30 +2,28 @@
 
 **Data Stream Mining · Data Science & Advanced Analytics Degree · NOVA IMS**
 
-> Group capstone (40% of the final grade). Starting from the evolving neuro-fuzzy baseline **UnimNeuron-EvolvingNF** (FUZZ-IEEE 2026), we reproduce the baseline, formulate one focused research question, implement an isolated extension, evaluate it under a prequential streaming protocol, and report the findings in an IEEE-style conference paper.
+> Group capstone (40% of the final grade). Starting from the evolving neuro-fuzzy baseline **UnimNeuron-EvolvingNF** (FUZZ-IEEE 2026), we compare three concept-drift detectors (DDM, EDDM and ADWIN) on the same UnimNeuron error stream, evaluate them under a prequential streaming protocol, and report the findings in an IEEE-style conference paper.
 
 ## 📋 Project Card
 
 | Field | Value |
 |---|---|
-| Topic code | *TBD — T01–T30 or Custom Proposal* |
-| Track | *TBD* |
-| Working title | *TBD* |
+| Topic code | T12 — DDM vs EDDM vs ADWIN: Detector Choice Matters |
+| Track | C — Drift-Aware Learning |
+| Working title | Detector Choice Matters: Comparing DDM, EDDM and ADWIN on an Evolving Neuro-Fuzzy Classifier |
 | Group ID | *TBD (Registration Sheet)* |
 | Baseline | [UnimNeuron-EvolvingNF](https://github.com/pdecampossouza/UnimNeuron-EvolvingNF) @ `668ab69`, preserved in `baseline/` |
 
 ## ❓ Research Question
 
-*TBD (preliminary by M4, 6 Nov; near-final by M8, 27 Nov).*
-
-> Can / Does **[proposed mechanism or analysis]** improve, explain, reduce, detect, or characterise **[target property]** compared with **[baseline]** under **[stream condition]**, as measured by **[primary evidence]**?
+When DDM, EDDM and ADWIN monitor the same error signal of UnimNeuron, do they make noticeably different decisions about **when the data has changed**? And which one gives the **best balance** between reacting quickly, avoiding false alarms and not missing real changes, under abrupt, gradual and recurring drift?
 
 | | |
 |---|---|
-| Hypothesis / expected mechanism | *TBD* |
-| What changes | *TBD* |
-| What stays fixed | *TBD* |
-| Minimum Viable Experiment | *TBD* |
+| What we add | DDM, EDDM and ADWIN (from `river`) watching UnimNeuron's 0/1 prequential error signal |
+| What stays fixed | The baseline code, the streams and their order, min–max preprocessing, the prequential protocol, the detector settings |
+| Main comparison | Alarm timing against known drift points: detection delay, false alarms, missed drifts, precision / recall / F1 |
+| Extra analysis | Reset utility: on each alarm the model restarts from scratch, and accuracy is compared with the passive run |
 
 ## 🧱 Baseline
 
@@ -38,17 +36,18 @@
 | `exp_sota_comparison.py` | Experiment 1 — comparison with evolving fuzzy systems (accuracy, rule growth, Friedman / post-hoc) |
 | `exp_ablation.py` | Experiment 2 — ablation (FULL, FIXED_AND, FIXED_OR, FIXED_COMP, NO_W) |
 
-**Rule:** the baseline is never edited. Every modification lives in `extension/` so baseline and proposal run side by side under identical conditions.
+**Rule:** the baseline is never edited. Our code lives in `extension/` and the notebooks, so the original model is always used as published.
 
 ## 🧪 Experimental Protocol
 
-Defined in [`configs/experiment.yaml`](configs/experiment.yaml) and frozen at **M6 (20 Nov)**.
+All settings are in the `CONFIG` dictionary (section 2.1 of `notebooks/complete.ipynb`) and are saved to `results/drift_experiment/experiment_config.json` on every run.
 
-- Chronological stream order; prequential **test-then-train**: every prediction is made before its label is used for learning
-- Identical streams, preprocessing (min–max to [0, 1]), seeds and checkpoints for baseline and extension
-- No future-information leakage
-- Stochastic experiments repeated over several seeds; variability reported, not only the best run
-- Predictive metrics **plus** metrics that match the question (rule count/growth, structural stability, drift recovery, feature relevance, connective regimes, memory, runtime)
+- **Streams (12 000 samples each unless noted):** SEA with abrupt drift, SEA with gradual drift (width 1000), Sine with recurring drift (drifts at 3000, 6000 and 9000), Rotating Hyperplane with continuous drift (no ground truth), and Elec2 (45 312 real samples, no ground truth).
+- **Models:** UnimNeuron Safe and PA with the same hyperparameters as the baseline's `main()`.
+- **Protocol:** chronological order, prequential test-then-train; features min–max scaled to [0, 1] with the full-stream range, as in the baseline.
+- **Detectors:** river `DDM`, `EDDM` and `ADWIN` with default settings. They see the whole error stream, but alarms in the first `burn_in = 1000` samples (and in the first 1000 samples after each reset) are not counted.
+- **Detection window:** an alarm counts as a detection if it falls between the start of the drift transition and `tolerance_window = 500` samples after its end.
+- **Seed:** `42`.
 
 ## 📁 Repository Structure
 
@@ -56,52 +55,73 @@ Defined in [`configs/experiment.yaml`](configs/experiment.yaml) and frozen at **
 data-stream-mining/
 ├── README.md
 ├── requirements.txt
-├── CONTRIBUTIONS.md          # individual contribution log
-├── AI_USE.md                 # Generative AI use statement
-├── baseline/                 # verbatim UnimNeuron-EvolvingNF — DO NOT EDIT
-│   ├── BASELINE_SOURCE.md
-│   ├── ENF_UnimNeuron_PA.py
-│   ├── ENF_UnimNeuron_Safe.py
-│   ├── exp_sota_comparison.py
-│   └── exp_ablation.py
-├── extension/                # proposed modification (isolated)
-├── experiments/              # baseline-vs-extension scripts
-├── configs/
-│   └── experiment.yaml       # frozen protocol: streams, seeds, metrics
-├── notebooks/                # exploration, rule inspection, figures
-├── results/                  # raw per-run outputs, tables, figures
-├── docs/                     # M5 proposal, M8 progress report
-└── paper/                    # IEEE / Overleaf source + final PDF
+├── guidelines.pdf              # course project guidelines
+├── baseline/                   # verbatim UnimNeuron-EvolvingNF — DO NOT EDIT
+├── extension/
+│   ├── comparison.py           # builders for the SEA, Hyperplane and Sine streams and the Elec2 loader
+│   ├── sota.py                 # helpers for the baseline SOTA reproduction
+│   ├── mechanics.py            # helpers for the UnimNeuron mechanics notebook
+│   ├── streams.py              # helpers for the stream inspection notebook
+│   └── ablation.py             # helpers for the ablation reproduction
+├── notebooks/
+│   └── complete.ipynb          # main experiment: streams → UnimNeuron → detectors → metrics → resets
+├── results/
+│   └── drift_experiment/       # outputs of complete.ipynb
+├── docs/                       # topic proposal and report draft
+└── 00_lixo/                    # archived notebooks: baseline reproduction (M3) and earlier drafts
 ```
 
-## ⚙️ Setup & Reproduction
+## ⚙️ Setup
 
-```bash
-# macOS / Linux
-python3 -m venv .venv
-source venv/bin/activate
-pip install -r requirements.txt
-```
+Use **Python 3.12** (3.13 also works). NumPy is pinned to 2.2.6 because the baseline's ePL model fails with newer NumPy, and NumPy 2.2.6 has no wheels for Python 3.14.
 
 ```powershell
-# Windows (PowerShell)
-python -m venv .venv
+# Windows (PowerShell), from the repository root
+py -3.12 -m venv .venv
 .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements.txt "numpy==2.2.6"
 ```
 
 ```bash
-# Reproduce the baseline (M3)
-cd baseline
-python exp_sota_comparison.py
-python exp_ablation.py
+# macOS / Linux, from the repository root
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt "numpy==2.2.6"
 ```
 
-| Item | Value |
+The Elec2 dataset is downloaded by `river` on the first run, so the first run needs internet access.
+
+## ▶️ Running the Experiment
+
+**In VS Code / Jupyter:** open `notebooks/complete.ipynb`, select the `.venv` kernel, then **Restart the kernel and Run All**. Always restart first: the setup cell changes the working directory, so re-running cells in an old kernel writes the outputs to the wrong folder.
+
+**From the terminal:**
+
+```bash
+cd notebooks
+jupyter nbconvert --to notebook --execute --inplace complete.ipynb
+```
+
+A full run takes about 5 minutes on a laptop.
+
+### Outputs (`results/drift_experiment/`)
+
+| File | Content |
 |---|---|
-| Python | *fill in* |
-| Package versions | `requirements-lock.txt` (generate after M2) |
-| Random seeds | `configs/experiment.yaml` |
+| `experiment_config.json` | The `CONFIG` used and the Python / river / NumPy versions |
+| `baseline/error_signals.npz` | UnimNeuron 0/1 error signal per stream and model |
+| `baseline/baseline_dynamics.png` | Accuracy and rolling error over time |
+| `timeline_<stream>.png` | Detector warnings and alarms next to the true drifts |
+| `detections.csv` | Every counted alarm, matched to a drift or marked as false |
+| `summary.csv` | All detection and reset metrics per stream, model and detector |
+| `report_<stream>.png` | Per-regime comparison charts |
+
+## 📝 Notes on the Baseline
+
+Found while reproducing the baseline (see the notebooks in `00_lixo/`):
+
+- `RandomRBFDrift_synth` is built without a seed, so it changes on every run. In our reproduction 49 of 56 reference results matched exactly; the 7 mismatches are all from this stream, and the Friedman p-value moved from 0.0498 to 0.081.
+- In `exp_sota_comparison.main()` the evolvingfuzzysystems models modify the shared input array in place, so UnimNeuron (run last) sees modified data. Our drift experiment only runs the two UnimNeuron models, which do not modify their input.
 
 ## 🗓️ Milestones
 
@@ -124,7 +144,7 @@ python exp_ablation.py
 - [ ] IEEE-format paper PDF and Overleaf source
 - [ ] Reproducible code snapshot with preserved baseline
 - [ ] Proposed extension / analysis
-- [ ] README with environment and execution instructions
+- [x] README with environment and execution instructions
 - [ ] Configuration and random seed information
 - [ ] Experiment scripts, final result tables, figures and output files
 - [ ] AI-use statement
