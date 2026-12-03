@@ -10,6 +10,7 @@
     "gradual_width": 1000,
     "sea_noise": 0.1,
     "tolerance_window": 500,
+    "burn_in": 1000,
     "max_resets": 5,
     "detectors": {
       "DDM": {
@@ -28,10 +29,10 @@
     }
   },
   "environment": {
-    "python": "3.13.5",
+    "python": "3.12.10",
     "os": "Windows-11-10.0.26300-SP0",
     "river": "0.26.1",
-    "numpy": "2.3.5",
+    "numpy": "2.2.6",
     "seed": 42
   }
 }
