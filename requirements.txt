@@ -1,12 +1,12 @@
-# Baseline dependencies (listed in the upstream README; upstream has no requirements.txt).
-# Pin exact versions after M2 with: pip freeze > requirements-lock.txt
-numpy
+numpy>=2.2,<2.3
 scipy
 matplotlib
 tqdm
-river
+river==0.26.1
 evolvingfuzzysystems
 scikit-posthocs
 pandas
+jinja2
 pyyaml
 jupyter
+pytest

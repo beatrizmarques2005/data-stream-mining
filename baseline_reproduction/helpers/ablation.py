@@ -1,36 +1,16 @@
-from pathlib import Path
-import os
-import sys
-import types
-ROOT = Path.cwd().resolve().parent
-BASELINE = ROOT/"baseline"
-OUT = ROOT/"results"/"baseline"
-OUT.mkdir(parents=True, exist_ok=True)
+"""Helper for 04_ablation.ipynb.
 
-# Placeholder for the unpublished module
-stub = types.ModuleType("enfs_uni0_evolving")
-
-class ENFSUni0Evolving:
-    def __init__(self, *args, **kwargs):
-        raise NotImplementedError("enfs_uni0_evolving is not in the public baseline")
-
-stub.ENFSUni0Evolving = ENFSUni0Evolving
-sys.modules["enfs_uni0_evolving"] = stub
-sys.path.insert(0, str(BASELINE))
-os.chdir(OUT)
-
-import exp_sota_comparison as sota
-import exp_ablation as ablation
-EXPERIMENT_MODE = "complete"
-sota.EXPERIMENT_MODE = EXPERIMENT_MODE
-ablation.EXPERIMENT_MODE = EXPERIMENT_MODE
-from exp_ablation import (apply_ablation_patches, enforce_no_w)
-from dataclasses import asdict
+The notebook sets up the environment first (baseline/ on sys.path, placeholder for the
+unpublished module, working directory), so importing this module has no side effects.
+"""
+import time
 
 import numpy as np
-import time
 from tqdm.auto import tqdm
-print("Mode:", EXPERIMENT_MODE, "Root:", ROOT)
+
+import exp_ablation as ablation
+from exp_ablation import apply_ablation_patches, enforce_no_w
+
 
 def run_one_ablation(ds_name, model_name, model_cls, ab, X, y):
     n_samples, n_features = X.shape
@@ -95,7 +75,7 @@ def run_one_ablation(ds_name, model_name, model_cls, ab, X, y):
 
     summary_rows.append(
         dict(
-            mode=EXPERIMENT_MODE,
+            mode=ablation.EXPERIMENT_MODE,
             dataset=ds_name,
             model=model_name,
             ablation=ab.name,

@@ -1,0 +1,26 @@
+\begin{table}
+\caption{Prequential accuracy without detector and with a reset on every alarm.}
+\label{tab:accuracy_reset}
+\begin{tabular}{llllll}
+\toprule
+ & detector & No detector & DDM & EDDM & ADWIN \\
+stream & model &  &  &  &  \\
+\midrule
+\multirow[t]{2}{*}{SEA\_Abrupt} & Safe & 0.613 ± 0.004 & 0.613 ± 0.004 & 0.612 ± 0.005 & 0.613 ± 0.005 \\
+ & PA & 0.719 ± 0.019 & 0.719 ± 0.019 & 0.722 ± 0.02 & 0.696 ± 0.016 \\
+\cline{1-6}
+\multirow[t]{2}{*}{SEA\_Gradual} & Safe & 0.613 ± 0.002 & 0.613 ± 0.001 & 0.613 ± 0.001 & 0.613 ± 0.002 \\
+ & PA & 0.716 ± 0.022 & 0.716 ± 0.022 & 0.719 ± 0.023 & 0.679 ± 0.031 \\
+\cline{1-6}
+\multirow[t]{2}{*}{Sine\_Recurring} & Safe & 0.659 ± 0.051 & 0.639 ± 0.02 & 0.626 ± 0.058 & 0.655 ± 0.009 \\
+ & PA & 0.746 ± 0.023 & 0.814 ± 0.011 & 0.777 ± 0.031 & 0.818 ± 0.009 \\
+\cline{1-6}
+\multirow[t]{2}{*}{Hyperplane} & Safe & 0.501 ± 0.006 & 0.501 ± 0.006 & 0.501 ± 0.005 & 0.501 ± 0.006 \\
+ & PA & 0.536 ± 0.027 & 0.536 ± 0.027 & 0.525 ± 0.014 & 0.525 ± 0.014 \\
+\cline{1-6}
+\multirow[t]{2}{*}{Elec2} & Safe & 0.597 & 0.597 & 0.604 & 0.603 \\
+ & PA & 0.81 & 0.809 & 0.809 & 0.81 \\
+\cline{1-6}
+\bottomrule
+\end{tabular}
+\end{table}

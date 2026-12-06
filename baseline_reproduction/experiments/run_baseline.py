@@ -10,9 +10,11 @@ import types
 import runpy
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]          # repository root
 BASELINE = ROOT / "baseline"
-OUT = ROOT / "results" / "baseline"
+OUT = ROOT / "baseline_reproduction" / "results" / "baseline"
+if not (BASELINE / "exp_sota_comparison.py").is_file():
+    sys.exit(f"Baseline code not found in {BASELINE}")
 OUT.mkdir(parents=True, exist_ok=True)
 
 # Placeholder for the unpublished module
