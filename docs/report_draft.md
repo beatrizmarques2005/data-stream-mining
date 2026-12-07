@@ -124,19 +124,19 @@ The experimental loop is instrumented to record structural changes while preserv
 | Hyperplane [13] | Control | 12 000 | 6 | 2 | none (continuous slow rotation) |
 | Elec2 [14] | Real | 45 312 | 8 | 2 | none |
 
-SEA uses 10% label noise. Its four concepts differ only in the threshold on $x_1 + x_2$, so abrupt and gradual drift involve the same concepts. Sine F1 reverses the labels of F0, which gives a recurring drift that strongly affects the model. In SEA and Sine only $P(y \mid x)$ changes. UnimNeuron stays close to chance on the rotating hyperplane (accuracy 0.50 with Safe, 0.54 with PA), so its error stream contains no detectable change. We therefore use it as a control on which every alarm is false. Elec2 [14] contains 45 312 half-hour records of the New South Wales electricity market (May 1996 to December 1998) with all 8 features; the label is whether the price went up relative to its 24-hour moving average. As in the baseline, every stream is min–max scaled with the range of the whole stream before the online run.
+SEA uses 10% label noise, and its four concepts differ only in the threshold applied to $x_1 + x_2$, meaning that abrupt and gradual drift involve transitions between the same concepts. Sine F1 reverses the labels of F0, producing a recurring drift that strongly affects the model. In both SEA and Sine only $P(y \mid x)$ changes. UnimNeuron stays close to chance on the rotating hyperplane (accuracy 0.50 with Safe, 0.54 with PA), so its error stream contains no detectable change. We therefore use it as a control on which every alarm is false. Elec2 [14] contains 45,312 half-hour observations from the New South Wales electricity market (May 1996 to December 1998), with eight features and a binary target indicating whether the electricity price increased relative to its 24-hour moving average. Following the baseline implementation, all streams are min-max scaled using the minimum and maximum values of the complete stream before the online evaluation.
 
 ### IV-B. Evaluation Protocol
 
-Each model runs prequentially: at time $t$ it predicts $x_t$, the error $e_t$ is recorded, and then the model learns $(x_t, y_t)$. On its first sample the model predicts class 0. Each detector receives the whole error stream. Warnings and alarms raised in the first `burn_in` = 1000 samples of a model's life are not counted, because the error of a new model is still unstable.
+At each time step, the model first predicts the label of the incoming observation $x_t$. The prediction is then compared with the true label $y_t$, producing a binary error signal $e_t = \mathbb{1}[\hat{y}_t \neq y_t]$. Finally, the model is updated using the labelled observation $(x_t,y_t)$. On its first sample the model predicts class 0. The first 1,000 samples of each stream are used as a burn-in period, allowing the model to stabilise before drift detection begins. Consequently, detectors only start processing the error stream from sample 1,001 onwards.
 
-**Detection window.** The window of a drift at $d$ with transition width $w$ is $[d - w/2,\ d + w/2 + \tau]$, with $w = 0$ for abrupt and recurring drift, $w = 1000$ for gradual drift, and tolerance $\tau = 500$. Alarms are processed in time order. An alarm is a true positive (TP) if it falls in the window of a drift that has not yet been detected. Every other alarm, including a second alarm for the same drift, is a false alarm (FA). A drift without a TP is missed.
+**Detection window.** The window of a drift at $d$ with transition width $w$ is $[d - w/2,\ d + w/2 + \tau]$, with $w = 0$ for abrupt and recurring drift, $w = 1000$ for gradual drift, and tolerance $\tau = 500$. Alarms are processed chronologically: the first alarm falling within a drift's detection window is counted as a true positive (TP), while all other alarms, including subsequent alarms for an already detected drift, are counted as false positives (FP). Any drift without a corresponding TP is considered missed.
 
-**Reset analysis.** The run is repeated once per detector. On each counted alarm the model and the detector are replaced by fresh instances at the next sample, and a new burn-in starts. There is no limit on the number of resets.
+**Reset analysis.** The run is repeated once per detector. In the reset analysis, each counted alarm triggers the replacement of both the model and the detector with fresh instances. The reset takes effect at the next sample, meaning that the new model starts learning from scratch and a new burn-in period of 1,000 samples begins. No limit is imposed on the number of resets during a stream.
 
 ### IV-C. Reference
 
-The reference is UnimNeuron without a detector (the passive run), reproduced with the baseline's own evaluation loop. In the main comparison the three detectors see identical error streams. In the reset analysis each detector is compared with the passive run.
+A passive UnimNeuron model, without an external drift detector or reset mechanism, is used as the reference. It is evaluated using the same prequential procedure and stream configuration as the other experiments. This provides a baseline against which the predictive performance of the reset strategies can be compared.
 
 ### IV-D. Metrics
 
@@ -150,9 +150,10 @@ The reference is UnimNeuron without a detector (the passive run), reproduced wit
 
 **Statistics.** One block is one (stream, seed, model) combination in which the three detectors watched the same error stream. Detectors are ranked per block, and the Friedman test checks whether the mean ranks differ, with Kendall's $W = \chi^2_F / (N(k-1))$ as the effect size [16]. When Friedman is significant (α = 0.05), the Nemenyi post-hoc test identifies which pairs differ [16]. The tests are run on all ground-truth streams together (30 blocks) and per regime (10 blocks). The accuracy gain is also tested over all 42 blocks. Delay is not tested because it only exists when a drift is detected.
 
+
 ### IV-E. Implementation and Reproducibility
 
-**Table III.** Settings (identical for every run).
+**Table III.** Settings (identical for every run). - **Experimental parameters??????**
 
 | Parameter | Value |
 |---|---|
@@ -165,7 +166,7 @@ The reference is UnimNeuron without a detector (the passive run), reproduced wit
 | Seeds | 42, 52, 62, 72, 82 (synthetic streams); Elec2 run once |
 | Software | Python 3.13.5, river 0.26.1, NumPy 2.2.6, SciPy 1.18.1, scikit-posthocs 0.17.0 |
 
-UnimNeuron is deterministic, so the stream is the only source of randomness. The code, configuration, tests and all outputs are in the project repository. The published baseline is kept unchanged in `baseline/`. A full run takes about 15 minutes on a laptop.
+UnimNeuron is deterministic, making the stream the only source of randomness. All code, configurations, tests and results are available in the project repository, with the original baseline preserved in `baseline/`. A full run takes approximately 15 minutes.
 
 ---
 
