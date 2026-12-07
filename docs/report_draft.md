@@ -66,22 +66,31 @@ Although evolving neuro-fuzzy systems can adapt their rule structures as new dat
 
 ### III-A. UnimNeuron Baseline
 
-We use the published UnimNeuron-EvolvingNF code [1], [2] (commit `668ab69`) without modification. Each rule $r$ has a centre $c_r$, a width $\sigma_r$, a support count and feature weights $w_r$ estimated from class separability. For an input $x$, rule $r$ computes Gaussian memberships $a_j$ and feature contributions $h_j = w_{r,j}\,a_j + (1 - w_{r,j})\,e$ with $e = 0.5$. These are combined by the *unineuron* aggregation: the minimum when all $h_j \le e$ (AND-like), the maximum when all $h_j \ge e$ (OR-like) and the mean otherwise (compensatory) [1].
+The experiments are based on the published UnimNeuron-EvolvingNF implementation [1], [2] (commit 668ab69), with the baseline left unchanged. Each rule ($r$) represents a region of the input space and is defined by a centre ($c_r$), a width ($\sigma_r$), a support count and feature weights ($w_r$), estimated from class separability. For an input ($x$), the rule computes Gaussian memberships ($a_j$) for each feature, which are combined with the corresponding feature weights to obtain contributions:
 
-On every sample the model either adapts the nearest rule or, when $x$ lies outside the region spanned by the current rules (measured with respect to the running global mean), creates a new rule with support 1. A new rule may then merge into a similar one (threshold `tau_merge`). When the number of rules exceeds `max_rules`, the rule with the lowest support is removed. Two variants differ in their consequents:
+$h_j = w_{r,j}a_j + (1-w_{r,j})e,\quad e=0.5.$
 
-- **Safe** keeps class histograms per rule with exponential forgetting and updates them only for close, sufficiently activated rules.
+These contributions are then combined using the *unineuron* aggregation. Depending on their values, the rule adopts a conjunctive (minimum), disjunctive (maximum) or compensatory (mean) behaviour [1].
+
+As new observations arrive, the model updates its rule base by either adapting an existing rule or creating a new one. If the input falls outside the region covered by the current rules, as determined relative to the running global mean, a new rule is created with an initial support of 1. Newly created rules may then be merged with similar ones according to the `tau_merge` threshold. Additionally, when the number of rules exceeds `max_rules`, the rule with the lowest support is removed.
+
+Two variants of the model are considered, Safe and PA, which share the same evolving rule structure but differ in how they produce predictions. 
+
+- **Safe** maintains class histograms for each rule, applying exponential forgetting and updating them only when the rule is sufficiently activated and close to the incoming observation
+
 - **PA** learns a Passive–Aggressive linear classifier on the rule activations.
 
 The baseline evaluates both with a prequential loop (`prequential_nf_generic`).
 
 ### III-B. Motivation
 
-The baseline paper evaluates UnimNeuron by its accuracy and rule growth, not by how it reacts to drift. It does not say whether an explicit detector is useful, nor which one. Because the three detectors use different statistics of the same error stream, the choice of detector may change when, and how often, the model is told that the data has changed.
+The original UnimNeuron evaluation focuses on predictive performance and rule-base evolution, without investigating the role of external concept drift detectors. Although the model can adapt its rule structure as new observations arrive, it remains unclear whether this adaptation is sufficient to capture changes in the underlying data distribution. Furthermore, the use of different detection mechanisms may lead to different alarm patterns, even when monitoring the same prediction error stream. This study therefore investigates how DDM, EDDM and ADWIN compare when monitoring UnimNeuron, and whether their detection decisions provide useful information about changes in the data.
 
 ### III-C. Investigation
 
-The study is analysis-only: the model is unchanged and the detector is the only factor that varies.
+**The study is analysis-only: the model is unchanged and the detector is the only factor that varies.**
+
+The investigation is divided into two parts: a controlled comparison of the three detectors and an analysis of the effect of resetting the model following detected drift. In the main comparison, the detectors operate independently and only monitor the model's prequential prediction errors. Consequently, all detectors receive the same 0/1 error stream, defined as $e_t = \mathbb{1}[\hat{y}_t \neq y_t]$, ensuring that differences in detection behaviour result from their detection mechanisms rather than changes in the model.
 
 **Table I.** Elements of the investigation.
 
@@ -94,7 +103,10 @@ The study is analysis-only: the model is unchanged and the detector is the only 
 | Reset analysis | On every counted alarm, model and detector restart from scratch at the next sample |
 | Unchanged | Baseline code and hyperparameters, streams and order, preprocessing, prequential loop |
 
-A *rejected creation* is an update in which no rule is born and no existing rule changes its support. Adapting or merging into a rule always raises its support, so this case means the model created a rule and dropped it at once because the rule base was full. We verified that our instrumented loop gives exactly the same predictions as the baseline's own loop on every run.
+
+A *rejected creation* refers to an update in which no new rule is retained and no existing rule changes its support. Since adapting or merging into an existing rule increases its support, this situation indicates that a new rule was created but immediately removed because the maximum number of rules had been reached.
+
+The experimental loop is instrumented to record structural changes while preserving the original model behaviour. Its predictions were verified to match those produced by the baseline's own evaluation loop across all runs.
 
 ---
 
