@@ -1,8 +1,19 @@
-"""Friedman test (Kendall's W as effect size) and Nemenyi post-hoc over blocks of detector runs."""
+"""Friedman test (Kendall's W as effect size), Holm correction and Nemenyi post-hoc over blocks of detector runs."""
 import numpy as np
 import pandas as pd
 import scikit_posthocs as sp
 from scipy import stats
+
+
+def holm(p_values):
+    """Holm-adjusted p-values. NaN entries are left out of the correction and stay NaN."""
+    p = np.asarray(p_values, dtype=float)
+    ok = np.flatnonzero(~np.isnan(p))
+    order = ok[np.argsort(p[ok])]
+    adjusted = np.maximum.accumulate((len(ok) - np.arange(len(ok))) * p[order]).clip(max=1)
+    out = np.full(p.shape, np.nan)
+    out[order] = adjusted
+    return out
 
 
 def block_matrix(df, metric, blocks, detectors):
@@ -36,8 +47,12 @@ def nemenyi(matrix):
     return sp.posthoc_nemenyi_friedman(matrix.to_numpy()).set_axis(matrix.columns, axis=0).set_axis(matrix.columns, axis=1)
 
 
-def compare_detectors(df, tests, scopes, detectors, alpha=0.05):
-    """Friedman (+ Nemenyi) per scope and metric. tests: {metric: higher_is_better}; scopes: {name: (df, blocks)}."""
+def compare_detectors(df, tests, scopes, detectors, alpha=0.05, families=None):
+    """Friedman (+ Nemenyi) per scope and metric. tests: {metric: higher_is_better}; scopes: {name: (df, blocks)}.
+
+    `p_holm` corrects the p-values for multiple tests within each family ({scope: family}; scopes not
+    listed form one family). `significant` uses the uncorrected p-value, `significant_holm` the corrected one.
+    """
     rows, posthoc = [], {}
     for scope, (sub, blocks) in scopes.items():
         for metric, higher in tests.items():
@@ -47,7 +62,13 @@ def compare_detectors(df, tests, scopes, detectors, alpha=0.05):
             rows.append({"scope": scope, "metric": metric, "better": "higher" if higher else "lower", **res})
             if not np.isnan(res["p_value"]):
                 posthoc[(scope, metric)] = nemenyi(matrix)
-    return pd.DataFrame(rows), posthoc
+    out = pd.DataFrame(rows)
+    family = out["scope"].map(families or {}).fillna("all")
+    out["p_holm"] = np.nan
+    for f in family.unique():
+        out.loc[family == f, "p_holm"] = holm(out.loc[family == f, "p_value"])
+    out["significant_holm"] = out["p_holm"] < alpha
+    return out, posthoc
 
 
 def plot_cd_diagram(matrix, higher_is_better, ax, title=""):

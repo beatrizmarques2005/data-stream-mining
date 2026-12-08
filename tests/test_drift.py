@@ -80,6 +80,15 @@ def test_run_detector_respects_burn_in_and_finds_a_clear_change():
     assert all(d >= 500 for d in run_detector(make_detector("DDM", {}), noisy, burn_in=500)["drifts"])
 
 
+def test_increase_only_keeps_alarms_on_a_rising_error_only():
+    up = np.r_[np.zeros(1000, int), np.ones(500, int)]
+    down = np.r_[np.ones(1000, int), np.zeros(500, int)]
+    adwin = lambda: make_detector("ADWIN", {"delta": 0.002})
+    assert run_detector(adwin(), down, burn_in=200)["drifts"]                       # ADWIN also reacts to a drop
+    assert run_detector(adwin(), down, burn_in=200, increase_only=True)["drifts"] == []
+    assert run_detector(adwin(), up, burn_in=200, increase_only=True)["drifts"] == run_detector(adwin(), up, burn_in=200)["drifts"]
+
+
 # prequential runs
 
 @pytest.mark.parametrize("name", ["Safe", "PA"])
@@ -134,3 +143,19 @@ def test_reset_restarts_model_after_burn_in(stream):
     assert late["resets"] == [700, 1400]     # the fresh detector fires again 700 updates later
     assert late["n_rules"][700] == 1 and late["births"][700] == 1   # fresh model: one rule after its first sample
     assert late["err"][700] == int(y[700] != 0)                      # first sample of a fresh model predicts 0
+
+
+class _FiresOnADrop(_FiresAt):
+    """Fires once, while its error estimate drops."""
+    estimation = 0.5
+    def update(self, x):
+        super().update(x)
+        self.estimation = 0.1 if self.drift_detected else 0.5
+
+
+def test_reset_with_increase_only_ignores_an_alarm_on_a_drop(stream):
+    X, y = stream
+    run = lambda **kw: run_prequential(lambda: MODELS["Safe"](X.shape[1], 2), X, y,
+                                       make_detector=lambda: _FiresOnADrop(700), burn_in=100, **kw)
+    assert run()["resets"] == [700, 1400]
+    assert run(increase_only=True)["resets"] == []

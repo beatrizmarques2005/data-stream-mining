@@ -54,8 +54,8 @@ All settings are in `CONFIG` (section 2.1 of the notebook) and are saved with th
 - **Models**: UnimNeuron Safe and PA with the baseline's hyperparameters, prequential test-then-train with the baseline's `prequential_nf_generic`. Features are min–max scaled with the range of the whole stream, as in the baseline.
 - **Detectors**: river `DDM`, `EDDM`, `ADWIN` with default settings on the 0/1 error stream. Alarms in the first 1000 samples of a model (`burn_in`) are not counted.
 - **Metrics**: an alarm is a true positive if it is the first one between the start of a drift transition and 500 samples after its end; all other alarms are false alarms. Delay, false alarms per 1000 samples, missed drifts, precision, recall, F1, detector overhead.
-- **Extra analyses**: structural activity of the rule base (births, rejected rule creations, rule age) around drifts and alarms; accuracy when the model is reset on every alarm.
-- **Statistics**: Friedman test with Kendall's W and Nemenyi post-hoc over (stream, seed, model) blocks.
+- **Extra analyses**: structural activity of the rule base (births, rejected rule creations, rule age) around drifts and alarms; accuracy when the model is reset on every alarm; a sensitivity check with ADWIN keeping only alarms on a rising error (it reacts to changes in both directions, DDM and EDDM only to increases).
+- **Statistics**: Friedman test with Kendall's W and Nemenyi post-hoc over (stream, seed, model) blocks; Holm correction for multiple tests (overall tests and per-regime tests as separate families).
 
 ### Changes since the proposal
 
@@ -84,7 +84,8 @@ All settings are in `CONFIG` (section 2.1 of the notebook) and are saved with th
 | `tables/summary_agg.csv` | mean and std over seeds |
 | `tables/detections.csv` | every counted alarm and its match |
 | `tables/structure.csv` | structural measures of the passive runs |
-| `tables/stats_friedman.csv`, `tables/stats_nemenyi.csv` | statistical tests |
+| `tables/stats_friedman.csv`, `tables/stats_nemenyi.csv` | statistical tests (`p_holm` = Holm-corrected p-value) |
+| `tables/adwin_increase_only.csv` | ADWIN with all alarms vs only alarms on a rising error |
 | `tables/*.tex` | LaTeX tables for the paper |
 | `figures/*.png` | dynamics, alarm timelines, per-regime charts, critical-difference diagrams |
 

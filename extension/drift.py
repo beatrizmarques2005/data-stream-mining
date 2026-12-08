@@ -12,17 +12,27 @@ def make_detector(name, params):
     return DETECTOR_CLASSES[name](**params)
 
 
-def run_detector(detector, err, burn_in):
-    """Warnings (entries into the warning zone) and alarms at or after `burn_in`."""
+def error_rose(detector, before):
+    """True if the detector's error estimate rose with the last update (always True when `before` is None)."""
+    return before is None or detector.estimation > before
+
+
+def run_detector(detector, err, burn_in, increase_only=False):
+    """Warnings (entries into the warning zone) and alarms at or after `burn_in`.
+
+    With `increase_only` (for ADWIN, which reacts to changes in both directions), an alarm is kept only
+    if the error estimate rose, as in MOA's Hoeffding Adaptive Tree.
+    """
     drifts, warnings, in_warning = [], [], False
     t0 = time.perf_counter()
     for i, e in enumerate(err):
+        before = detector.estimation if increase_only else None
         detector.update(int(e))
         warn = getattr(detector, "warning_detected", False)
         if warn and not in_warning and i >= burn_in:
             warnings.append(i)
         in_warning = warn
-        if detector.drift_detected and i >= burn_in:
+        if detector.drift_detected and i >= burn_in and error_rose(detector, before):
             drifts.append(i)
     return {"drifts": drifts, "warnings": warnings, "time_s": time.perf_counter() - t0}
 
@@ -67,11 +77,12 @@ def window_acc(err, drifts, width, tol):
     return 1 - seg.mean()
 
 
-def run_prequential(make_model, X, y, make_detector=None, burn_in=0):
+def run_prequential(make_model, X, y, make_detector=None, burn_in=0, increase_only=False):
     """Prequential run (same loop as the baseline's prequential_nf_generic) with a structural log.
 
     With `make_detector`, model and detector restart at the next sample after every alarm raised at
-    least `burn_in` samples after the model's start. Per sample it logs: births (new rules kept),
+    least `burn_in` samples after the model's start (with `increase_only`, only alarms on a rising
+    error estimate, see `run_detector`). Per sample it logs: births (new rules kept),
     rejected (a rule was created and dropped at once: no birth and no support change) and mean rule age.
     """
     n = len(y)
@@ -104,8 +115,9 @@ def run_prequential(make_model, X, y, make_detector=None, burn_in=0):
         mean_age[t] = np.mean([t - b for _, b in born.values()]) if born else 0.0
 
         if det is not None:
+            before = det.estimation if increase_only else None
             det.update(int(err[t]))
-            if det.drift_detected and t - t0 >= burn_in and t + 1 < n:
+            if det.drift_detected and t - t0 >= burn_in and error_rose(det, before) and t + 1 < n:
                 resets.append(t + 1)
                 model, det, t0, born = make_model(), make_detector(), t + 1, {}
     return {"err": err, "n_rules": n_rules, "births": births, "rejected": rejected, "mean_age": mean_age,

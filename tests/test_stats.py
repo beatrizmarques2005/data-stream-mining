@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from extension.stats import block_matrix, compare_detectors, friedman, mean_ranks
+from extension.stats import block_matrix, compare_detectors, friedman, holm, mean_ranks
 
 DET = ["DDM", "EDDM", "ADWIN"]
 
@@ -47,3 +47,17 @@ def test_compare_detectors_output():
     table, posthoc = compare_detectors(df, {"f1": True}, {"all": (df, ["block"])}, DET)
     assert table.loc[0, "significant"] and ("all", "f1") in posthoc
     assert posthoc[("all", "f1")].shape == (3, 3)
+
+
+def test_holm():
+    assert holm([0.01, 0.04, 0.03]) == pytest.approx([0.03, 0.06, 0.06])
+    out = holm([0.5, np.nan, 0.6])
+    assert np.isnan(out[1]) and out[[0, 2]] == pytest.approx([1.0, 1.0])   # never above 1
+
+
+def test_compare_detectors_holm_per_family():
+    df = _frame([(i, {"DDM": 0.9, "EDDM": 0.1, "ADWIN": 0.5}) for i in range(8)])
+    scopes = {"all": (df, ["block"]), "a": (df, ["block"]), "b": (df, ["block"])}
+    table = compare_detectors(df, {"f1": True}, scopes, DET, families={"all": "main"})[0].set_index("scope")
+    assert table.loc["all", "p_holm"] == pytest.approx(table.loc["all", "p_value"])   # a family of one test
+    assert table.loc["a", "p_holm"] == pytest.approx(2 * table.loc["a", "p_value"])   # "a" and "b" form one family
