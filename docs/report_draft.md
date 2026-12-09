@@ -7,7 +7,7 @@ NOVA Information Management School (NOVA IMS), Universidade NOVA de Lisboa, Lisb
 
 ## Abstract
 
-Concept drift detectors are often attached to online learners without justifying the choice of detector. We study whether this choice matters for UnimNeuron, an evolving neuro-fuzzy classifier whose rules select their own logical connective. DDM, EDDM and ADWIN monitor the same 0/1 prequential error stream of two UnimNeuron variants (Safe and PA). The streams are SEA with abrupt and gradual drift and Sine with recurring drift, all with known drift points, plus a rotating-hyperplane control and the real Elec2 stream. Each synthetic stream is repeated with five seeds. Alarms are matched to the known drifts to measure delay, false alarms, missed drifts and F1. Two extra analyses log the rule base around drifts and alarms and test whether resetting the model on every alarm improves accuracy. Over 30 (stream, seed, model) blocks with known drifts, the detectors differ significantly in F1 (Friedman p = 0.020, Kendall's W = 0.13), false alarms (p = 0.0001, W = 0.33) and missed drifts (p = 0.0005, W = 0.25). No detector dominates. DDM raises the fewest false alarms (0.04 per 1000 samples, precision 0.70) but finds only 32% of the drifts. ADWIN misses the fewest drifts and has the highest mean F1 (0.44), and EDDM raises the most false alarms. How detectable a drift is depends mainly on how much it raises the model's error. The rule base of UnimNeuron stays frozen after the first samples and does not react to these drifts. Resetting on alarms helps only where the drift reverses the concept (+7 accuracy points on Sine with PA), and the accuracy gain does not differ between detectors (p = 0.95).
+Concept drift detectors are often attached to online learners without justifying the choice of detector. We study whether this choice matters for UnimNeuron, an evolving neuro-fuzzy classifier whose rules select their own logical connective. DDM, EDDM and ADWIN monitor the same 0/1 prequential error stream of two UnimNeuron variants (Safe and PA). The streams are SEA with abrupt and gradual drift and Sine with recurring drift, all with known drift points, plus a rotating-hyperplane control and the real Elec2 stream. Each synthetic stream is repeated with five seeds. Alarms are matched to the known drifts to measure delay, false alarms, missed drifts and F1. Two extra analyses log the rule base around drifts and alarms and test whether resetting the model on every alarm improves accuracy. Over 30 (stream, seed, model) blocks with known drifts, the detectors differ significantly in F1 (Friedman p = 0.020, Kendall's W = 0.13), false alarms (p = 0.0001, W = 0.33) and missed drifts (p = 0.0005, W = 0.25). No detector dominates. DDM raises the fewest false alarms (0.04 per 1000 samples, precision 0.70) but finds only 32% of the drifts. ADWIN misses the fewest drifts and has the highest mean F1 (0.44), and EDDM raises the most false alarms. All three overall differences remain significant after Holm correction; the per-regime differences do not. Most of ADWIN's false alarms come from decreases of the error: keeping only its alarms on a rising error cuts its false alarms from 0.18 to 0.03 per 1000 samples and raises its F1 to 0.50. How detectable a drift is depends mainly on how much it raises the model's error. The rule base of UnimNeuron stays frozen after the first samples and does not react to these drifts. Resetting on alarms helps only where the drift reverses the concept (+7 accuracy points on Sine with PA), and the accuracy gain does not differ between detectors (p = 0.95).
 
 **Keywords:** data streams, concept drift, drift detection, evolving neuro-fuzzy systems, UnimNeuron, prequential evaluation
 
@@ -134,6 +134,8 @@ At each time step, the model first predicts the label of the incoming observatio
 
 **Reset analysis.** The run is repeated once per detector. In the reset analysis, each counted alarm triggers the replacement of both the model and the detector with fresh instances. The reset takes effect at the next sample, meaning that the new model starts learning from scratch and a new burn-in period of 1,000 samples begins. No limit is imposed on the number of resets during a stream.
 
+**ADWIN on error increases only.** ADWIN tests for a change of the mean in both directions, whereas DDM and EDDM only react to an increase of the error. A drop of the error usually means that the model is recovering, not that a new drift has started. As a sensitivity check, ADWIN is therefore re-run keeping only the alarms raised while its error estimate rises, as in MOA's Hoeffding Adaptive Tree, both in the monitoring runs and in the reset runs. The main comparison uses ADWIN with all its alarms.
+
 ### IV-C. Reference
 
 A passive UnimNeuron model, without an external drift detector or reset mechanism, is used as the reference. It is evaluated using the same prequential procedure and stream configuration as the other experiments. This provides a baseline against which the predictive performance of the reset strategies can be compared.
@@ -148,7 +150,7 @@ A passive UnimNeuron model, without an external drift detector or reset mechanis
 - **Accuracy gain** of resets = $acc_{reset} - acc_{passive}$, over the whole stream and inside the detection windows.
 - **Structural measures** from Table I, around true drifts and around alarms (500 samples before and after).
 
-**Statistics.** One block is one (stream, seed, model) combination in which the three detectors watched the same error stream. Detectors are ranked per block, and the Friedman test checks whether the mean ranks differ, with Kendall's $W = \chi^2_F / (N(k-1))$ as the effect size [16]. When Friedman is significant (α = 0.05), the Nemenyi post-hoc test identifies which pairs differ [16]. The tests are run on all ground-truth streams together (30 blocks) and per regime (10 blocks). The accuracy gain is also tested over all 42 blocks. Delay is not tested because it only exists when a drift is detected.
+**Statistics.** One block is one (stream, seed, model) combination in which the three detectors watched the same error stream. Detectors are ranked per block, and the Friedman test checks whether the mean ranks differ, with Kendall's $W = \chi^2_F / (N(k-1))$ as the effect size [16]. When Friedman is significant (α = 0.05), the Nemenyi post-hoc test identifies which pairs differ [16]. The tests are run on all ground-truth streams together (30 blocks) and per regime (10 blocks). The accuracy gain is also tested over all 42 blocks. Delay is not tested because it only exists when a drift is detected. The Friedman p-values are corrected for multiple testing with the Holm method in two families: the three tests on all ground-truth streams, and the nine per-regime tests. The accuracy-gain test is a single test. With only 10 blocks each, the per-regime tests are exploratory.
 
 
 ### IV-E. Implementation and Reproducibility
@@ -166,7 +168,7 @@ A passive UnimNeuron model, without an external drift detector or reset mechanis
 | Seeds | 42, 52, 62, 72, 82 (synthetic streams); Elec2 run once |
 | Software | Python 3.13.5, river 0.26.1, NumPy 2.2.6, SciPy 1.18.1, scikit-posthocs 0.17.0 |
 
-UnimNeuron is deterministic, making the stream the only source of randomness. All code, configurations, tests and results are available in the project repository, with the original baseline preserved in `baseline/`. A full run takes approximately 15 minutes.
+UnimNeuron is deterministic, making the stream the only source of randomness. All code, configurations, tests and results are available in the project repository, with the original baseline preserved in `baseline/`. A full run takes approximately 15–30 minutes, depending on the machine.
 
 ---
 
@@ -218,31 +220,31 @@ The best detector depends on the stream. ADWIN is best on both SEA streams, and 
 
 ![Fig. 1. Rolling error (window 200) of UnimNeuron Safe and PA on Sine_Recurring (seed 42) with the warnings (thin) and alarms (thick) of each detector; red dashed lines are the true drifts.](../results/figures/timeline_Sine_Recurring.png)
 
-**Streams without ground truth.** On the Hyperplane control, DDM raises no alarm, ADWIN almost none (0 and 0.02 per 1000 samples for Safe and PA) and EDDM 0.80–0.93 per 1000 samples. On Elec2, EDDM raises 6.1 (Safe) and 3.7 (PA) alarms per 1000 samples, against 1.3 and 0.18 for DDM and 0.84 and 0.09 for ADWIN.
+**Streams without ground truth.** On the Hyperplane control, DDM raises no alarm, ADWIN almost none (0 and 0.02 per 1000 samples for Safe and PA) and EDDM 0.80–0.93 per 1000 samples. On Elec2, EDDM raises 6.1 (Safe) and 3.7 (PA) alarms per 1000 samples, against 1.3 and 0.18 for DDM and 0.83 and 0.09 for ADWIN.
 
-**Cost.** Each detector costs less than 0.5 µs per sample (ADWIN 0.19, EDDM 0.39, DDM 0.47 µs), which is below 0.12% of the model's own update time.
+**Cost.** Each detector costs about half a microsecond per sample or less (ADWIN 0.21, EDDM 0.43, DDM 0.53 µs), which is below 0.12% of the model's own update time.
 
 ### V-C. Statistical Comparison
 
-**Table VI.** Friedman test (mean ranks, 1 = best).
+**Table VI.** Friedman test (mean ranks, 1 = best). p is uncorrected and $p_{Holm}$ is Holm-corrected within its family; bold marks p < 0.05.
 
-| Scope | Metric | Blocks | DDM | EDDM | ADWIN | p | W |
-|---|---|:---:|:---:|:---:|:---:|:---:|:---:|
-| All GT streams | F1 | 30 | 1.97 | 2.32 | **1.72** | **0.020** | 0.13 |
-| All GT streams | FA / 1000 | 30 | **1.40** | 2.23 | 2.37 | **0.0001** | 0.33 |
-| All GT streams | Missed | 30 | 2.17 | 2.23 | **1.60** | **0.0005** | 0.25 |
-| SEA_Abrupt | F1 / FA / Missed | 10 | – | – | – | 0.076 / 0.070 / 0.068 | 0.26–0.27 |
-| SEA_Gradual | F1 / FA / Missed | 10 | – | – | – | **0.026** / **0.032** / 0.087 | 0.24–0.36 |
-| Sine_Recurring | F1 / FA / Missed | 10 | – | – | – | **0.045** / **0.014** / **0.014** | 0.31–0.43 |
-| All streams | Accuracy gain | 42 | 1.98 | 1.99 | 2.04 | 0.95 | 0.001 |
+| Scope | Metric | Blocks | DDM | EDDM | ADWIN | p | $p_{Holm}$ | W |
+|---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| All GT streams | F1 | 30 | 1.97 | 2.32 | **1.72** | **0.020** | **0.020** | 0.13 |
+| All GT streams | FA / 1000 | 30 | **1.40** | 2.23 | 2.37 | **0.0001** | **0.0002** | 0.33 |
+| All GT streams | Missed | 30 | 2.17 | 2.23 | **1.60** | **0.0005** | **0.0011** | 0.25 |
+| SEA_Abrupt | F1 / FA / Missed | 10 | – | – | – | 0.076 / 0.070 / 0.068 | 0.27 / 0.27 / 0.27 | 0.26–0.27 |
+| SEA_Gradual | F1 / FA / Missed | 10 | – | – | – | **0.026** / **0.032** / 0.087 | 0.18 / 0.19 / 0.27 | 0.24–0.36 |
+| Sine_Recurring | F1 / FA / Missed | 10 | – | – | – | **0.045** / **0.014** / **0.014** | 0.23 / 0.12 / 0.12 | 0.31–0.43 |
+| All streams | Accuracy gain | 42 | 1.98 | 1.99 | 2.04 | 0.95 | 0.95 | 0.001 |
 
-Over all ground-truth streams the detectors differ in all three detection metrics, with small to moderate effects (W = 0.13–0.33). In the Nemenyi post-hoc test (Fig. 2):
+Over all ground-truth streams the detectors differ in all three detection metrics, with small to moderate effects (W = 0.13–0.33), and all three differences remain significant after Holm correction. In the Nemenyi post-hoc test (Fig. 2):
 
 - DDM raises significantly fewer false alarms than EDDM (p = 0.004) and ADWIN (p = 0.0005).
 - ADWIN misses significantly fewer drifts than EDDM (p = 0.038).
 - No pair differs significantly in F1; the closest is EDDM vs ADWIN (p = 0.053).
 
-Per regime, the differences are significant on gradual and recurring drift but not on abrupt SEA drift, where all detectors perform poorly.
+Per regime, the uncorrected p-values are below 0.05 on gradual drift (F1 and false alarms) and on recurring drift (all three metrics), and above it on abrupt SEA drift, where all detectors perform poorly. However, no per-regime difference remains significant after Holm correction ($p_{Holm}$ ≥ 0.12). With 10 blocks per regime, these results only indicate a trend.
 
 ![Fig. 2. Critical-difference diagrams of the mean ranks over the 30 ground-truth blocks; detectors joined by a bar are not significantly different (Nemenyi, α = 0.05).](../results/figures/stats_cd_diagram.png)
 
@@ -271,17 +273,28 @@ The rate of rejected creations does not change around drifts. It is 480 vs 481 p
 
 Resets help clearly only on Sine with PA. Overall accuracy rises by 6.8 (DDM) and 7.2 (ADWIN) points, and accuracy inside the drift windows rises from 0.19 to 0.62 and 0.65. Elsewhere resets are neutral or harmful. They cost 0.4–3.3 points on Sine with Safe, and ADWIN's resets cost 2.3 and 3.7 points on SEA with PA, where most of its alarms are false. The accuracy gain does not differ between detectors (Friedman p = 0.95).
 
+### V-F. Sensitivity Check: ADWIN on Error Increases Only
+
+**Table VIII.** ADWIN with all alarms and with alarms on a rising error only (ground-truth streams, mean over 5 seeds and both models).
+
+| ADWIN | F1 | Precision | Recall | FA per 1000 | Missed (of 3) |
+|---|:---:|:---:|:---:|:---:|:---:|
+| All alarms | 0.44 | 0.44 | 0.51 | 0.18 | 1.5 |
+| Increase only | 0.50 | 0.71 | 0.44 | 0.03 | 1.7 |
+
+Keeping only the alarms on a rising error removes 83% of ADWIN's false alarms and only a few true detections. Its precision then reaches DDM's level (0.71 vs 0.70) with a higher recall (0.44 vs 0.32), but this variant was not included in the statistical tests. The effect is largest on Sine with PA, where F1 rises from 0.57 to 1.00 and the 4.6 false alarms per run disappear: these alarms marked the drop of the error after the model had adapted to the new concept. On the Hyperplane control, the variant raises no alarm, and on Elec2 its alarms fall from 37 to 15 (Safe) and from 4 to 2 (PA). In the reset runs, it also removes most of ADWIN's losses on SEA with PA (−0.8 and −0.3 points instead of −2.3 and −3.7) and keeps the +7.2-point gain on Sine with PA.
+
 ---
 
 ## VI. Discussion
 
-**Detector choice matters, but as a trade-off.** The three detectors take significantly different decisions on the same error stream, and no detector is best on every criterion. DDM is conservative: it fires rarely and is usually right when it does, but it misses most weak drifts. ADWIN finds more drifts at the cost of more false alarms than DDM. EDDM is dominated on these streams, with as many missed drifts as DDM and the most false alarms. In practice, ADWIN is preferable when missing a drift is costly and DDM when a false alarm is costly, for example when every alarm triggers an expensive retraining.
+**Detector choice matters, but as a trade-off.** The three detectors take significantly different decisions on the same error stream, and no detector is best on every criterion. DDM is conservative: it fires rarely and is usually right when it does, but it misses most weak drifts. ADWIN finds more drifts at the cost of more false alarms than DDM. EDDM is dominated on these streams, with as many missed drifts as DDM and the most false alarms. In practice, ADWIN is preferable when missing a drift is costly and DDM when a false alarm is costly, for example when every alarm triggers an expensive retraining. Part of this trade-off comes from how the detectors are used rather than from their statistics. ADWIN also signals when the error falls, and when only its alarms on a rising error are kept, it is as precise as DDM while still finding more drifts (Section V-F).
 
 **The size of the error increase matters more than the drift type.** On SEA the four concepts differ only slightly in their threshold, so few labels change and UnimNeuron's error rises by at most 4 points. Every detector struggles there, and with PA (error increase ≤ 1 point) no abrupt drift is ever detected. On Sine the concept is reversed and all detectors react within 38–173 samples on average. The poor results on SEA therefore reflect drifts that barely affect the model, not only weak detectors. Comparing detectors by drift type alone, without the effect of the drift on the monitored model, can be misleading.
 
 **Hypotheses.**
 
-- **H1** (ADWIN raises fewer false alarms) is *not supported*. DDM raises the fewest. ADWIN raises far fewer than EDDM in absolute numbers, but their ranks do not differ significantly (p = 0.86).
+- **H1** (ADWIN raises fewer false alarms) is *not supported*. DDM raises the fewest. ADWIN raises far fewer than EDDM in absolute numbers, but their ranks do not differ significantly (p = 0.86). Restricted to alarms on a rising error, ADWIN raises slightly fewer false alarms than DDM (0.03 vs 0.04 per 1000 samples), but this variant was not tested statistically.
 - **H2** (EDDM reacts earlier to gradual drift but raises more false alarms) is *partly supported*. EDDM raises the most false alarms on every stream, consistent with its sensitivity to the spacing of errors [7]. Its earlier detection of gradual drift rests on few detected drifts and was not tested statistically.
 - **H3** (DDM does well on abrupt drift but is slower on gradual drift) is *mixed*. DDM is the best detector on the abrupt reversals of Sine but almost never detects the abrupt SEA drifts (F1 0.04). It is slower on gradual drift (954 samples) than on Sine (75), but so are the other detectors.
 
@@ -292,7 +305,8 @@ Resets help clearly only on Sine with PA. Overall accuracy rises by 6.8 (DDM) an
 **Limitations.**
 
 - The study uses five seeds per synthetic stream and a single Elec2 run. Per regime there are only 10 blocks, and the Safe and PA blocks of one seed share the same stream, so they are not fully independent.
-- The detectors use river's default settings without a sensitivity analysis.
+- The detectors use river's default settings without tuning. The only variant tested is ADWIN restricted to error increases.
+- The per-regime tests have only 10 blocks each and do not survive Holm correction.
 - All tasks are binary, and SEA's drifts are weak for this model, which limits what the abrupt vs gradual comparison can show.
 - Min–max scaling uses the range of the whole stream, inherited from the baseline, which leaks a little future information.
 - The adaptation tested is a full reset; partial strategies such as resetting only the consequents were not evaluated.
@@ -301,7 +315,7 @@ Resets help clearly only on Sine with PA. Overall accuracy rises by 6.8 (DDM) an
 
 ## VII. Conclusion
 
-The choice of drift detector changes the drift decisions taken on UnimNeuron's error stream. DDM, EDDM and ADWIN differ significantly in F1, false alarms and missed drifts, with small to moderate effects. DDM gives the fewest false alarms and highest precision, ADWIN the fewest missed drifts and highest F1, and EDDM the most false alarms. Which drifts can be detected depends mainly on how much they raise the model's error. UnimNeuron's capped rule base does not react to real drift, so a detector is the only signal of change. Resetting on alarms improves accuracy only when the drift reverses the concept, and the gain does not depend on the detector.
+The choice of drift detector changes the drift decisions taken on UnimNeuron's error stream. DDM, EDDM and ADWIN differ significantly in F1, false alarms and missed drifts, with small to moderate effects. DDM gives the fewest false alarms and highest precision, ADWIN the fewest missed drifts and highest F1, and EDDM the most false alarms. Most of ADWIN's false alarms come from decreases of the error, so restricting it to error increases gives a precise and sensitive detector. Which drifts can be detected depends mainly on how much they raise the model's error. UnimNeuron's capped rule base does not react to real drift, so a detector is the only signal of change. Resetting on alarms improves accuracy only when the drift reverses the concept, and the gain does not depend on the detector.
 
 **Future work:** tune the detector thresholds on separate streams; use drifts with a controlled effect on the error; compare reset strategies that keep the antecedents and renew only the consequents; and allow rule replacement (a larger `max_rules` or forgetting of rule support) to see whether structural adaptation can complement a detector.
 

@@ -43,7 +43,18 @@ cd notebooks
 jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1 complete.ipynb
 ```
 
-The notebook takes about 15 minutes and overwrites the files in `results/` (previous versions are in the git history). In Jupyter, use *Restart & Run All*.
+The notebook takes about 15–30 minutes, depending on the machine, and overwrites the files in `results/` (previous versions are in the git history). In Jupyter, use *Restart & Run All*.
+
+To reproduce the baseline (milestone M3; about 1.5 hours in total), run from the repository root:
+
+```bash
+python baseline_reproduction/experiments/run_baseline.py exp_sota_comparison.py
+python baseline_reproduction/experiments/run_baseline.py exp_ablation.py
+cd baseline_reproduction
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1 01_environment_and_streams.ipynb 02_unimneuron_mechanics.ipynb 03_sota_comparison.ipynb 04_ablation.ipynb
+```
+
+The two scripts run the upstream code unchanged. Notebooks 03 and 04 run the same experiments again, cell by cell, and write to the same `baseline_reproduction/results/baseline/` folders. Notebook 03 compares its results with the `exp_stream_summary.tex` on disk when it starts.
 
 ## Protocol
 
@@ -72,7 +83,8 @@ All settings are in `CONFIG` (section 2.1 of the notebook) and are saved with th
 
 - Min–max scaling over the whole stream (inherited from the baseline) uses future information.
 - Five seeds; one Elec2 run; per regime only 10 blocks, and Safe and PA blocks with the same seed share the stream.
-- Default detector settings, no sensitivity analysis.
+- Default detector settings without tuning; the only variant tested is ADWIN restricted to error increases.
+- No per-regime difference remains significant after Holm correction (only the tests over all ground-truth streams do).
 
 ## Outputs (`results/`)
 

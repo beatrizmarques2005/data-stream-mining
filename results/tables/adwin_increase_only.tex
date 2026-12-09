@@ -1,0 +1,51 @@
+\begin{table}
+\caption{ADWIN with all alarms and with alarms on a rising error only (mean over seeds).}
+\label{tab:adwin_increase_only}
+\begin{tabular}{lllrrrrrr}
+\toprule
+ &  &  & n\_alarms & f1 & fp & missed & mean\_delay & acc\_gain \\
+stream & model & detector &  &  &  &  &  &  \\
+\midrule
+\multirow[t]{2}{*}{SEA\_Abrupt} & Safe & ADWIN & 3.000000 & 0.467000 & 1.600000 & 1.600000 & 261.400000 & -0.000000 \\
+\cline{2-9}
+ & PA & ADWIN & 2.400000 & 0.000000 & 2.400000 & 3.000000 & -- & -0.023000 \\
+\cline{1-9} \cline{2-9}
+\multirow[t]{2}{*}{SEA\_Gradual} & Safe & ADWIN & 2.200000 & 0.533000 & 0.800000 & 1.600000 & 1083.800000 & -0.000000 \\
+\cline{2-9}
+ & PA & ADWIN & 1.800000 & 0.313000 & 1.000000 & 2.200000 & 965.667000 & -0.037000 \\
+\cline{1-9} \cline{2-9}
+\multirow[t]{2}{*}{Sine\_Recurring} & Safe & ADWIN & 3.800000 & 0.760000 & 1.200000 & 0.400000 & 55.533000 & -0.004000 \\
+\cline{2-9}
+ & PA & ADWIN & 7.600000 & 0.569000 & 4.600000 & 0.000000 & 38.467000 & 0.072000 \\
+\cline{1-9} \cline{2-9}
+\multirow[t]{2}{*}{Hyperplane} & Safe & ADWIN & 0.000000 & -- & -- & -- & -- & 0.000000 \\
+\cline{2-9}
+ & PA & ADWIN & 0.200000 & -- & -- & -- & -- & -0.011000 \\
+\cline{1-9} \cline{2-9}
+\multirow[t]{2}{*}{Elec2} & Safe & ADWIN & 37.000000 & -- & -- & -- & -- & 0.005000 \\
+\cline{2-9}
+ & PA & ADWIN & 4.000000 & -- & -- & -- & -- & -0.000000 \\
+\cline{1-9} \cline{2-9}
+\multirow[t]{2}{*}{SEA\_Abrupt} & Safe & ADWIN (increase only) & 2.000000 & 0.400000 & 1.000000 & 2.000000 & 221.400000 & -0.000000 \\
+\cline{2-9}
+ & PA & ADWIN (increase only) & 0.800000 & 0.000000 & 0.800000 & 3.000000 & -- & -0.008000 \\
+\cline{1-9} \cline{2-9}
+\multirow[t]{2}{*}{SEA\_Gradual} & Safe & ADWIN (increase only) & 1.200000 & 0.560000 & 0.000000 & 1.800000 & 1007.800000 & 0.000000 \\
+\cline{2-9}
+ & PA & ADWIN (increase only) & 0.400000 & 0.100000 & 0.200000 & 2.800000 & 1163.000000 & -0.003000 \\
+\cline{1-9} \cline{2-9}
+\multirow[t]{2}{*}{Sine\_Recurring} & Safe & ADWIN (increase only) & 2.600000 & 0.920000 & 0.000000 & 0.400000 & 55.533000 & -0.006000 \\
+\cline{2-9}
+ & PA & ADWIN (increase only) & 3.000000 & 1.000000 & 0.000000 & 0.000000 & 38.467000 & 0.072000 \\
+\cline{1-9} \cline{2-9}
+\multirow[t]{2}{*}{Hyperplane} & Safe & ADWIN (increase only) & 0.000000 & -- & -- & -- & -- & 0.000000 \\
+\cline{2-9}
+ & PA & ADWIN (increase only) & 0.000000 & -- & -- & -- & -- & 0.000000 \\
+\cline{1-9} \cline{2-9}
+\multirow[t]{2}{*}{Elec2} & Safe & ADWIN (increase only) & 15.000000 & -- & -- & -- & -- & 0.003000 \\
+\cline{2-9}
+ & PA & ADWIN (increase only) & 2.000000 & -- & -- & -- & -- & -0.000000 \\
+\cline{1-9} \cline{2-9}
+\bottomrule
+\end{tabular}
+\end{table}
