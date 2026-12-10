@@ -1,0 +1,554 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% COURSE-GUIDE: The class line above is the official IEEE conference mode.
+% COURSE-GUIDE: Do not add geometry, change margins, change columns, or redefine IEEE fonts/spacing.
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{url}
+\usepackage{indentfirst}
+\usepackage[utf8]{inputenc}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+% ============================================================
+% COURSE-GUIDE: TITLE AND AUTHORS
+% ============================================================
+% COURSE-GUIDE: Replace the title with a concise description of your research question.
+% COURSE-GUIDE: Avoid claiming "superior", "best", or "novel" in the title unless the evidence/literature truly supports it.
+\title{DDM vs EDDM vs ADWIN: Detector Choice Matters}
+
+% COURSE-GUIDE: For groups of 4 students, delete Student 5. Add emails/ORCIDs only if required.
+% COURSE-GUIDE: If a target conference later gives different author-block instructions, follow that venue.
+\author{
+\IEEEauthorblockN{Beatriz Marques, Joana Geraldes, José Brites, Laura Bernhard, Rodrigo Gaspar}
+\IEEEauthorblockA{\textit{NOVA Information Management School (NOVA IMS)} \\
+Universidade NOVA de Lisboa \\
+Lisbon, Portugal \\
+20231605@novaims.unl.pt, 20231700@novaims.unl.pt, 20260505@novaims.unl.pt, \\ 20231606@novaims.unl.pt, 20260506@novaims.unl.pt}
+}
+
+\maketitle
+
+% ============================================================
+% COURSE-GUIDE: ABSTRACT
+% ============================================================
+% COURSE-GUIDE: Write the abstract LAST, after Results and Conclusions are stable.
+% COURSE-GUIDE: It should contain, compactly:
+% COURSE-GUIDE: (1) problem/context, (2) gap or RQ, (3) investigation/method,
+% COURSE-GUIDE: (4) experimental setting, (5) principal result, (6) significance.
+% COURSE-GUIDE: Avoid vague phrases such as "excellent results"; report the central evidence.
+\begin{abstract}
+Concept drift detectors are often attached to online learners without justifying the choice of detector. We study whether this choice matters for UnimNeuron, an evolving neuro-fuzzy classifier whose rules select their own logical connective. DDM, EDDM and ADWIN monitor the same 0/1 prequential error stream of two UnimNeuron variants (Safe and PA). The streams are SEA with abrupt and gradual drift and Sine with recurring drift, all with known drift points, plus a rotating-hyperplane control and the real Elec2 stream. Each synthetic stream is repeated with five seeds. Alarms are matched to the known drifts to measure delay, false alarms, missed drifts and F1. Two extra analyses log the rule base around drifts and alarms and test whether resetting the model on every alarm improves accuracy. Over 30 (stream, seed, model) blocks with known drifts, the detectors differ significantly in F1 (Friedman p = 0.020, Kendall's W = 0.13), false alarms (p $<$ 0.001, W = 0.33) and missed drifts (p $<$ 0.001, W = 0.25), although no single pair differs significantly in F1. No detector dominates. DDM raises the fewest false alarms (0.04 per 1000 samples, precision 0.70) but finds only 32\% of the drifts. ADWIN misses the fewest drifts and has the highest mean F1 (0.44), and EDDM raises the most false alarms on average, mainly with Safe. All three overall differences remain significant after Holm correction; the per-regime differences do not. Most of ADWIN's false alarms come from decreases of the error: keeping only its alarms on a rising error cuts its false alarms from 0.18 to 0.03 per 1000 samples and raises its F1 to 0.50. How detectable a drift is depends on its effect on the model's error, which some drifts even lower. UnimNeuron neither adds nor removes rules after the first samples, so its rule base does not react to these drifts. Resetting on alarms helps only where the drift reverses the concept (+7 accuracy points on Sine with PA), and the accuracy gain does not differ significantly between detectors (p = 0.95).
+\end{abstract}
+
+% ============================================================
+% COURSE-GUIDE: KEYWORDS
+% ============================================================
+% COURSE-GUIDE: Choose specific searchable terms that represent your study.
+\begin{IEEEkeywords}
+data streams, concept drift, drift detection, evolving neuro-fuzzy systems, UnimNeuron, prequential evaluation
+\end{IEEEkeywords}
+
+% ============================================================
+\section{Introduction}
+% ============================================================
+% COURSE-GUIDE: Recommended paragraph logic:
+% COURSE-GUIDE: P1 - broader context and why the problem matters.
+% COURSE-GUIDE: P2 - concrete limitation/phenomenon.
+% COURSE-GUIDE: P3 - research gap and why it matters.
+% COURSE-GUIDE: P4 - explicit research question + investigation.
+% COURSE-GUIDE: P5 - contributions (and optional one-sentence paper organization).
+% COURSE-GUIDE: Do not turn the Introduction into the full literature review.
+% COURSE-GUIDE: Do not claim experimental superiority before showing evidence.
+
+    Data streams arrive one observation at a time, potentially without end, and must be processed with bounded memory and time \cite{gama2012survey}, \cite{domingos2000mining}. Their distribution can also change over time. This \textit{concept drift} makes a model learned on past data increasingly wrong \cite{gama2014survey}, \cite{lu2019learning}. A common response is to pair the learner with a drift detector that monitors its error and raises an alarm when the error changes, so that the model can be adapted or rebuilt \cite{gama2014survey}.
+
+Several detectors are in common use. DDM \cite{gama2004learning} monitors the error rate, EDDM \cite{baena2006early} the distance between consecutive errors, and ADWIN \cite{bifet2007learning} an adaptive window of recent values. Because these mechanisms differ, they may raise alarms at different times and with different frequencies on the same stream. Yet many studies use a single detector with default settings and give no reason for choosing it. Comparative studies exist \cite{goncalves2014comparative}, but they usually pair detectors with simple base learners such as naive Bayes or Hoeffding trees.
+
+Evolving neuro-fuzzy systems learn their rule base online and are often presented as able to follow changes in the data on their own \cite{angelov2004approach}, \cite{lughofer2011handling}. UnimNeuron \cite{souza2026unimneuron} is a recent model of this family whose rules select an AND-like, OR-like or compensatory connective from the data. It is not known how standard drift detectors behave on the error stream of such a model, nor whether their alarms add anything to the model's own structural adaptation.
+
+This paper asks: \textbf{when DDM, EDDM and ADWIN monitor the same UnimNeuron error stream, do they take different drift decisions, and which one gives the best balance between detection delay, false alarms and missed drifts under abrupt, gradual and recurring drift?} Following the research proposal, we tested three hypotheses. H1: ADWIN raises fewer false alarms. H2: EDDM reacts earlier to gradual drift but raises more false alarms. H3: DDM performs well on abrupt drift but is slower on gradual drift.
+
+Contributions:
+\begin{itemize}
+    \item A controlled comparison of DDM, EDDM and ADWIN on identical UnimNeuron error streams, covering three drift regimes with known drift points (5 seeds each), a control stream and a real stream, with a Friedman/Nemenyi analysis.
+    \item A structural log of the rule base (rule births, rejected rule creations, rule age) around true drifts and around alarms, showing that the rule base does not react to these drifts.
+    \item An analysis of whether resetting the model on alarms is useful, which separates \textit{well-timed} alarms from \textit{useful} ones.
+    \item A reproducible code archive that keeps the published baseline unchanged.
+\end{itemize}
+
+
+% COURSE-GUIDE: A contribution list can be useful. Example structure (leave as comments, do not copy mechanically):
+% COURSE-GUIDE: - We investigate [specific unanswered question].
+% COURSE-GUIDE: - We propose/implement/analyse [specific intervention or characterization].
+% COURSE-GUIDE: - We evaluate it under [protocol] using [streams/baselines/metrics].
+% COURSE-GUIDE: - We provide evidence about [performance/compactness/stability/interpretability/etc.].
+
+% ============================================================
+\section{Background and Related Work}
+% ============================================================
+% COURSE-GUIDE: Background = concepts the reader needs to understand your paper.
+% COURSE-GUIDE: Related Work = what prior research has attempted around your RQ.
+% COURSE-GUIDE: This is NOT a dissertation-scale review. Keep only literature that supports the scientific story.
+% COURSE-GUIDE: End the section by identifying what remains unresolved and why your RQ follows.
+
+\subsection{Data Streams, Concept Drift and Prequential Evaluation}
+% COURSE-GUIDE: Keep/adapt/delete this subsection depending on your topic.
+% COURSE-GUIDE: Define only stream concepts that are actually needed (e.g., one-pass learning, prequential evaluation, drift).
+
+Data stream mining involves extracting knowledge from continuously arriving data and adapting models as new observations become available. Unlike traditional datasets, which are usually treated as fixed collections of data, data streams continuously evolve as new entries arrive over time. To learn from these evolving data streams, online learning is used as a machine learning approach in which a model is updated incrementally as new data arrives, either one observation or a small batch at a time, instead of being trained on a static, stored dataset all at once.
+
+However, continuously receiving new observations is not the only challenge in data stream mining. The underlying data distribution may also change over time, a phenomenon known as concept drift. A data stream classifier sees each observation $(x_t, y_t)$ once and in order \cite{gama2012survey}. Concept drift is a change in the joint distribution $P(x, y)$ \cite{gama2014survey}. When only $P(y \mid x)$ changes, the drift is \textit{real}: the decision boundary moves even though the inputs look the same \cite{gama2014survey}, \cite{lu2019learning}. 
+
+Concept drift can be classified according to how it unfolds over time. \textit{Abrupt} drift occurs when the underlying concept changes suddenly at a specific point. \textit{Gradual} drift happens when observations from the old and new concepts coexist during a transition. \textit{Incremental} drift refers to a progressive change in the underlying concept, while \textit{recurring} drift occurs when a previously observed concept returns \cite{gama2014survey}, \cite{lu2019learning}.
+
+Stream learners are usually evaluated \textit{prequentially} (test-then-train): each observation is first used to test the model and then to train it \cite{gama2012survey}, \cite{gama2013evaluating}. This evaluation approach reflects the chronological nature of data streams, allowing model performance to be monitored as new observations arrive.
+
+
+\subsection{Drift Detectors}
+% COURSE-GUIDE: Explain only the parts of the baseline architecture needed by your topic.
+% COURSE-GUIDE: The reader should understand what a rule/cloud is, how the baseline evolves, and the relevant UnimNeuron mechanism.
+
+Drift detectors monitor a model's prediction errors over time to identify changes in the underlying data distribution. Although they share this objective, they use different statistical approaches, which can lead to differences in detection timing and frequency.
+
+The Drift Detection Method (DDM) \cite{gama2004learning} monitors the classification error rate $p_t$ and its standard deviation $s_t$, assuming that errors follow a Bernoulli distribution. It records the minimum observed value of $p_t + s_t$, raising a warning when the current value exceeds this minimum by two standard deviations and a drift alarm when it exceeds it by three. EDDM \cite{baena2006early}, instead, monitors the distance between consecutive classification errors and its standard deviation. By tracking the decrease in the average distance between errors, it was designed to detect gradual changes earlier. It raises a warning or drift alarm when the ratio between the current and maximum observed distance statistics falls below predefined thresholds.
+
+ADWIN \cite{bifet2007learning} uses a variable-sized window of recent observations, which grows while the data remains stable. It compares the means of two sub-windows and, when their difference is statistically significant according to a confidence parameter $\delta$, removes the older portion of the window. Unlike DDM and EDDM, it does not have a separate warning zone. These three detectors therefore rely on different mechanisms: DDM monitors the error rate, EDDM monitors the distance between errors, and ADWIN compares distributions across time windows. All three are available in the River library \cite{montiel2021river}.
+
+\subsection{Evolving Neuro-Fuzzy Systems and UnimNeuron}
+% COURSE-GUIDE: Use the Expanded Research Topics Catalogue as the STARTING reading map.
+% COURSE-GUIDE: Organize papers by mechanisms/ideas rather than "Paper A..., Paper B..., Paper C...".
+% COURSE-GUIDE: Conclude with the unresolved question your project addresses.
+
+Fuzzy systems represent knowledge through interpretable IF-THEN rules, which operate on degrees of truth between 0 and 1 rather than rigid yes/no decisions. Neuro-fuzzy systems combine this rule-based reasoning with neural network learning capabilities, allowing the model to learn and adjust its fuzzy rules from data. Evolving systems extend this approach by dynamically adapting their internal structure as new observations arrive, for example, by adding, modifying, merging or removing rules \cite{angelov2004approach}, \cite{lughofer2011handling}. This ability to continuously update their structure makes evolving neuro-fuzzy systems particularly suitable for data stream environments, where the underlying patterns may change over time.
+
+UnimNeuron \cite{souza2026unimneuron} is a neuro-fuzzy neuron that introduces automatic connective selection in its rule antecedents. Using an order-invariant unimum-based aggregation, it can dynamically exhibit conjunctive (AND-like), disjunctive (OR-like) or compensatory behaviour, depending on the data. Unlike approaches that rely on fixed logical connectives, this mechanism allows the model to represent different types of relationships between input variables without requiring manual operator selection. The resulting rules retain an interpretable structure while providing flexibility in how input conditions are combined \cite{souza2026unimneuron}.
+
+Although evolving neuro-fuzzy systems can adapt their rule structures as new data arrives, this structural adaptation does not necessarily address every type of concept drift. Rule antecedents describe regions of the input space, meaning that creating a new rule is primarily a response to changes in the input values. However, a real drift that changes only $P(y \mid x)$ does not necessarily require a new rule, since the input distribution may remain unchanged. Comparative studies of drift detectors \cite{goncalves2014comparative} have investigated their detection performance across different learning settings, but how these detectors interact with evolving rule-based models remains less explored. In particular, it is still unclear whether external drift detectors provide additional benefits when the underlying classifier already adapts its structure over time. This is the research gap addressed in our work.
+
+% ============================================================
+\section{Baseline and Research Design}
+% ============================================================
+% COURSE-GUIDE: The reader must be able to distinguish:
+% COURSE-GUIDE: (A) what the published baseline already does,
+% COURSE-GUIDE: (B) what limitation/question motivates your project,
+% COURSE-GUIDE: (C) exactly what your group changed, added, measured, or tested.
+
+\subsection{UnimNeuron Baseline}
+% COURSE-GUIDE: Describe only baseline components relevant to the RQ.
+% COURSE-GUIDE: Cite the original paper/repository as appropriate.
+
+The experiments are based on the published UnimNeuron-EvolvingNF implementation \cite{souza2026unimneuron}, \cite{souza2026unimneuronevolvingnf} (commit 668ab69), with the baseline left unchanged. Each rule ($r$) represents a region of the input space and is defined by a centre ($c_r$), a width ($\sigma_r$), a support count and feature weights ($w_r$). In the Safe variant, the weights are estimated from class separability when the rule is created; in PA they are fixed at 1, so $h_j = a_j$ below. For an input ($x$), the rule computes Gaussian memberships ($a_j$) for each feature, which are combined with the corresponding feature weights to obtain contributions:
+
+$h_j = w_{r,j}a_j + (1-w_{r,j})e,\quad e=0.5.$
+
+These contributions are then combined using the UnimNeuron aggregation. Depending on their values, the rule adopts a conjunctive (minimum), disjunctive (maximum) or compensatory (mean) behaviour \cite{souza2026unimneuron}.
+
+As new observations arrive, the model updates its rule base by either adapting an existing rule or creating a new one. A new rule, with an initial support of 1, is created when the input is farther from the running global mean than every rule centre, closer to it than every rule centre, or too far from the nearest rule. Otherwise, the nearest rule is adapted. When the number of rules exceeds \texttt{max\_rules}, the rule with the lowest support is removed. Safe can also merge a new rule with a similar one (threshold \texttt{tau\_merge}), but only when there are more than five rules, so no merge occurs with \texttt{max\_rules} = 5. PA accepts \texttt{tau\_merge} but has no merge step.
+
+Two variants of the model are considered, Safe and PA, which create, adapt and remove rules in the same way but differ in their feature weights and in how they produce predictions.
+
+\begin{itemize}
+    \item \textbf{Safe} maintains class histograms for each rule, applying exponential forgetting and updating them only when the rule is sufficiently activated and close to the incoming observation.
+    \item \textbf{PA} learns a Passive–Aggressive linear classifier on the rule activations.
+\end{itemize}
+
+The baseline evaluates both with a prequential loop (\texttt{prequential\_nf\_generic}).
+
+\subsection{Research Motivation and Limitation}
+% COURSE-GUIDE: State the specific baseline choice or unanswered phenomenon motivating the investigation.
+
+The original UnimNeuron evaluation focuses on predictive performance and rule-base evolution, without investigating the role of external concept drift detectors. Although the model can adapt its rule structure as new observations arrive, it remains unclear whether this adaptation is sufficient to capture changes in the underlying data distribution. Furthermore, the use of different detection mechanisms may lead to different alarm patterns, even when monitoring the same prediction error stream. This study therefore investigates how DDM, EDDM and ADWIN compare when monitoring UnimNeuron, and whether their detection decisions provide useful information about changes in the data.
+
+
+\subsection{Investigation}
+% COURSE-GUIDE: Define what state is stored, when adaptation is triggered, new parameters, and what remains unchanged.
+% COURSE-GUIDE: If this is an analysis-only project, explain the new experimental characterization instead of inventing an architectural modification.
+
+The investigation is divided into two parts: a controlled comparison of the three detectors and an analysis of the effect of resetting the model following detected drift. In the main comparison, the detectors operate independently and only monitor the model's prequential prediction errors. Consequently, all detectors receive the same 0/1 error stream, defined as $e_t = 1[\hat{y}_t \neq y_t]$, ensuring that differences in detection behaviour result from their detection mechanisms rather than changes in the model.
+
+\begin{table}[!t]
+\centering
+\caption{Elements of the investigation.}
+\label{tab:investigation_elements}
+\footnotesize
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}p{0.22\columnwidth}p{0.72\columnwidth}@{}}
+\toprule
+Aspect & Description \\
+\midrule
+Monitored signal & 0/1 prequential error stream $e_t = 1[\hat{y}_t \ne y_t]$ of the unmodified model \\
+Detectors & DDM, EDDM, ADWIN (River 0.26.1, default parameters) \\
+Main comparison & Detectors only monitor; the model, and therefore the error stream, is identical for all detectors \\
+Structural log & Per update: rule births (new rule kept), rejected creations (rule created and removed at once), mean rule age \\
+Reset analysis & On every counted alarm, model and detector restart from scratch at the next sample \\
+Unchanged & Baseline code and hyperparameters, streams and order, preprocessing, prequential loop \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+A \textit{rejected creation} refers to an update in which no new rule is retained and no existing rule changes its support. Since adapting an existing rule increases its support, this situation indicates that a new rule was created but immediately removed because the maximum number of rules had been reached.
+
+The experimental loop is instrumented to record structural changes while preserving the original model behaviour. Its predictions were verified to match those produced by the baseline's own evaluation loop across all runs.
+
+Before the investigation, we reproduced the baseline's published experiments with its unmodified scripts. Two independent runs gave the same accuracies in 49 of 56 (stream, model) pairs; the other seven all belong to RandomRBFDrift, which the baseline generates without a seed. We also reproduced the baseline's ablation, which replaces the automatic connective with a fixed AND, OR or COMP on eight streams. With Safe, final accuracy changes by at most 4 points. With PA, a fixed AND ranges from 5 points worse (Elec2) to 13 points better (ImageSegments) than the automatic connective. No ablation was performed for the drift detectors, as the objective was to compare their mechanisms under default settings.
+
+\textbf{Changes since the proposal.} Agrawal and STAGGER were replaced by Sine: Agrawal does not allow the drift size to be controlled, and STAGGER has nominal attributes that do not suit Gaussian memberships. The tolerance after a drift was reduced from 1000 to 500 samples so that the detection windows cover less of the stream. The reset analysis was added to test whether alarms are useful. Hyperplane was planned as a continuous-drift stream and became a control after the first results showed accuracy near chance.
+
+% ============================================================
+\section{Experimental Setup}
+% ============================================================
+% COURSE-GUIDE: This section should make a FAIR comparison reproducible.
+% COURSE-GUIDE: In stream mining, temporal order and evaluation protocol are part of the method.
+
+\subsection{Datasets and Streams}
+% COURSE-GUIDE: Report source/provenance, sample count, features/classes, temporal order, preprocessing, and whether data are live or replayed.
+
+% COURSE-GUIDE: Optional dataset summary table. Replace with real values or delete.
+
+\begin{table}[!t]
+\centering
+\caption{Streams. The synthetic streams are generated with River \cite{montiel2021river}; concept $k$ uses seed $s+k$.}
+\label{tab:streams}
+\scriptsize
+\renewcommand{\arraystretch}{1.1}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}p{0.235\columnwidth}lrcc>{\raggedright\arraybackslash}p{0.27\columnwidth}@{}}
+\toprule
+Stream & Regime & Samples & Features & Classes & Ground truth \\
+\midrule
+SEA\_Abrupt \cite{street2001sea} & Abrupt & 12\,000 & 3 & 2 & Concepts 0$\rightarrow$1$\rightarrow$2$\rightarrow$3 switch at 3000, 6000, 9000 \\
+SEA\_Gradual \cite{street2001sea} & Gradual & 12\,000 & 3 & 2 & Same concepts, sigmoid transitions of width 1000 centred at 3000, 6000, 9000 \\
+Sine\_Recurring \cite{gama2004learning} & Recurring & 12\,000 & 2 & 2 & Functions F0$\rightarrow$F1$\rightarrow$F0$\rightarrow$F1 switch at 3000, 6000, 9000 \\
+Hyperplane \cite{hulten2001mining} & Control & 12\,000 & 6 & 2 & None (continuous slow rotation) \\
+Elec2 \cite{harries1999elec2} & Real & 45\,312 & 8 & 2 & None \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+SEA uses 10\% label noise, and its four concepts differ only in the threshold applied to $x_1 + x_2$, meaning that abrupt and gradual drift involve transitions between the same concepts. Sine F1 reverses the labels of F0, producing a recurring drift that strongly affects the model. In both SEA and Sine only $P(y \mid x)$ changes. UnimNeuron stays close to chance on the rotating hyperplane (accuracy 0.50 with Safe, 0.54 with PA), so its error stream contains no detectable change. We therefore use it as a control on which every alarm is false.
+
+Elec2 \cite{harries1999elec2} contains 45,312 half-hour observations from the New South Wales electricity market (May 1996 to December 1998), with eight features and a binary target indicating whether the electricity price increased relative to its 24-hour moving average. Following the baseline implementation, all streams are min-max scaled using the minimum and maximum values of the complete stream before the online evaluation.
+
+
+\subsection{Evaluation Protocol}
+% COURSE-GUIDE: Explain test-then-train/prequential order when applicable.
+% COURSE-GUIDE: State warm-up, delayed labels, windowed metrics, drift markers, or other choices if used.
+
+At each time step, the model first predicts the label of the incoming observation $x_t$. The prediction is then compared with the true label $y_t$, producing a binary error signal $e_t = 1[\hat{y}_t \neq y_t]$. Finally, the model is updated using the labelled observation $(x_t,y_t)$. On its first sample the model predicts class 0. The first 1,000 samples of each stream are used as a burn-in period, allowing the model to stabilise. The detectors process the error stream from the first sample, but alarms raised during the burn-in are not counted.
+
+\textbf{Detection window.} The window of a drift at $d$ with transition width $w$ is $[d - w/2,\ d + w/2 + \tau]$, with $w = 0$ for abrupt and recurring drift, $w = 1000$ for gradual drift, and tolerance $\tau = 500$. Alarms are processed chronologically: the first alarm falling within a drift's detection window is counted as a true positive (TP), while all other alarms, including subsequent alarms for an already detected drift, are counted as false positives (FP). Any drift without a corresponding TP is considered missed.
+
+\textbf{Reset analysis.} The run is repeated once per detector. In the reset analysis, each counted alarm triggers the replacement of both the model and the detector with fresh instances. The reset takes effect at the next sample, meaning that the new model starts learning from scratch and a new burn-in period of 1,000 samples begins. No limit is imposed on the number of resets during a stream.
+
+\textbf{ADWIN on error increases only.} ADWIN tests for a change of the mean in both directions, whereas DDM and EDDM only react to an increase of the error. A drop of the error can mean that the model is recovering rather than that a new drift has started, although a real drift can also lower the error. As a sensitivity check, ADWIN is therefore re-run keeping only the alarms raised while its error estimate rises, as in MOA's Hoeffding Adaptive Tree, both in the monitoring runs and in the reset runs. The main comparison uses ADWIN with all its alarms.
+
+\subsection{Baselines}
+% COURSE-GUIDE: At minimum include the original baseline that you modify/analyse.
+% COURSE-GUIDE: All compared methods must see the same observations in the same order under the same metric definitions.
+
+A passive UnimNeuron model, without an external drift detector or reset mechanism, is used as the reference. It is evaluated using the same prequential procedure and stream configuration as the other experiments. This provides a baseline against which the predictive performance of the reset strategies can be compared.
+
+\subsection{Metrics}
+% COURSE-GUIDE: Select metrics that answer the RQ: predictive, structural, drift, interpretability, runtime/memory, etc.
+
+\begin{itemize}
+    \item \textbf{Delay}: alarm position minus window start, averaged over TPs. It is counted from the start of the transition, so gradual delays include part of the transition.
+
+    \item \textbf{Precision} = TP / alarms, \textbf{recall} = TP / drifts, \textbf{F1} = their harmonic mean (0 without TP).
+
+    \item \textbf{False alarms per 1000 samples}, counted over the samples after burn-in.
+
+    \item \textbf{Missed drifts}, out of 3.
+
+    \item \textbf{Detector cost} per sample and relative to the model's update time.
+
+    \item \textbf{Accuracy gain} of resets = $acc_{reset} - acc_{passive}$, over the whole stream and inside the detection windows.
+
+    \item \textbf{Structural measures} from Table~\ref{tab:investigation_elements}, around true drifts and around alarms (500 samples before and after).
+\end{itemize}
+
+\textbf{Statistics.} One block is one (stream, seed, model) combination in which the three detectors watched the same error stream. Detectors are ranked per block, and the Friedman test checks whether the mean ranks differ, with Kendall's $W = \chi^2_F / (N(k-1))$ as the effect size \cite{demsar2006statistical}. When Friedman is significant ($\alpha = 0.05$), the Nemenyi post-hoc test identifies which pairs differ \cite{demsar2006statistical}. The tests are run on all ground-truth streams together (30 blocks) and per regime (10 blocks). The accuracy gain is also tested over all 42 blocks. Delay is not tested because it only exists when a drift is detected. The Friedman p-values are corrected for multiple testing with the Holm method in two families: the three tests on all ground-truth streams, and the nine per-regime tests. The accuracy-gain test is a single test. With only 10 blocks each, the per-regime tests are exploratory.
+
+
+\subsection{Implementation and Reproducibility Details}
+% COURSE-GUIDE: Report repository/version, packages, important hyperparameters, seeds/repetitions, and hardware when relevant.
+% COURSE-GUIDE: Do not hide parameter choices in source code only.
+
+\begin{table}[!t]
+\centering
+\caption{Experimental parameters.}
+\label{tab:experimental_settings}
+\footnotesize
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}p{0.28\columnwidth}p{0.66\columnwidth}@{}}
+\toprule
+Parameter & Value \\
+\midrule
+UnimNeuron Safe & \texttt{max\_rules} = 5, \texttt{tau\_merge} = 0.62, other arguments as in the baseline \texttt{main()} \\
+UnimNeuron PA & \texttt{max\_rules} = 5, \texttt{tau\_merge} = 0.68, $C = 0.25$ \\
+DDM & Warm start 30, warning 2.0, drift 3.0 \\
+EDDM & Warm start 30, $\alpha = 0.95$, $\beta = 0.90$ \\
+ADWIN & $\delta = 0.002$ \\
+Burn-in / tolerance / structural window & 1000 / 500 / 500 samples \\
+Seeds & 42, 52, 62, 72, 82 (synthetic streams); Elec2 run once \\
+Software & Python 3.13.5, River 0.26.1, NumPy 2.2.6, SciPy 1.18.1, scikit-posthocs 0.17.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+UnimNeuron is deterministic, making the stream the only source of randomness. All code, configurations, tests and results are available in the project repository (\url{https://github.com/beatrizmarques2005/data-stream-mining}), with the original baseline preserved in \texttt{baseline/}. A full run takes approximately 15–30 minutes, depending on the machine.
+
+% COURSE-GUIDE: Optional hyperparameter table. Replace or delete.
+
+
+% ============================================================
+\section{Results and Discussion}
+% ============================================================
+% COURSE-GUIDE: RESULTS = what happened. DISCUSSION = why it may have happened.
+% COURSE-GUIDE: Every major figure/table should answer an RQ, hypothesis, or methodological claim.
+% COURSE-GUIDE: Negative results are valid when the experiment is rigorous.
+% COURSE-GUIDE: Do not use causal language unless the design supports causal inference.
+% COURSE-GUIDE: The subsections below are a menu; combine/remove them when scientifically justified.
+
+\subsection{Predictive Performance}
+
+Without a detector, PA is more accurate than Safe on every stream: SEA 0.72 vs.\ 0.61, Sine 0.75 vs.\ 0.66, Elec2 0.81 vs.\ 0.60. Table~\ref{tab:error_increase} shows how much each drift changes the error, which is the only signal a detector can see. On SEA, Safe is no better than always predicting the majority class (0.61 vs.\ 0.62): it predicts that class for 93--98\% of the samples, so its error mostly follows the class balance of each concept.
+
+\begin{table}[!t]
+\centering
+\caption{Change in mean error at each drift: 500 samples after the transition ends minus 500 before it starts (mean $\pm$ std over 5 seeds).}
+\label{tab:error_increase}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Stream & Model & Drift 1 & Drift 2 & Drift 3 \\
+\midrule
+SEA\_Abrupt & Safe & $+0.067 \pm 0.022$ & $-0.134 \pm 0.024$ & $+0.172 \pm 0.025$ \\
+SEA\_Abrupt & PA   & $+0.044 \pm 0.023$ & $-0.084 \pm 0.024$ & $+0.055 \pm 0.018$ \\
+\midrule
+SEA\_Gradual & Safe & $+0.050 \pm 0.058$ & $-0.106 \pm 0.026$ & $+0.174 \pm 0.031$ \\
+SEA\_Gradual & PA   & $-0.007 \pm 0.019$ & $-0.049 \pm 0.039$ & $+0.086 \pm 0.022$ \\
+\midrule
+Sine\_Recurring & Safe & $+0.106 \pm 0.045$ & $+0.097 \pm 0.055$ & $+0.107 \pm 0.047$ \\
+Sine\_Recurring & PA   & $+0.639 \pm 0.090$ & $+0.676 \pm 0.080$ & $+0.687 \pm 0.094$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Every Sine drift raises the error, by about 10 points (Safe) and 67 points (PA). On SEA the direction varies: the second drift lowers the error of both models, while the third raises it by 17 points with Safe and 6--9 points with PA.
+
+\subsection{Detection Performance}
+\subsubsection{Detection Quality}
+
+\begin{table}[!t]
+\centering
+\caption{Detection quality per stream (mean over 5 seeds and both models; precision over runs with at least one alarm, delay over runs with a detection; FA = false alarms). Bold: best F1 per stream and best overall values.}
+\label{tab:detection_quality}
+\scriptsize
+\renewcommand{\arraystretch}{1.1}
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+Stream & Detector & F1 & Precision & Recall & Delay & FA/run & Missed (of 3) \\
+\midrule
+\multirow{3}{*}{SEA\_Abrupt}
+& DDM   & 0.04 & 0.17 & 0.03 & 429  & 0.6  & 2.9 \\
+& EDDM  & 0.03 & 0.04 & 0.13 & 104  & 11.8 & 2.6 \\
+& ADWIN & \textbf{0.23} & 0.23 & 0.23 & 261  & 2.0  & 2.3 \\
+\midrule
+\multirow{3}{*}{SEA\_Gradual}
+& DDM   & 0.16 & 0.67 & 0.13 & 954  & 0.2  & 2.6 \\
+& EDDM  & 0.07 & 0.11 & 0.17 & 809  & 10.5 & 2.5 \\
+& ADWIN & \textbf{0.42} & 0.53 & 0.37 & 1040 & 0.9  & 1.9 \\
+\midrule
+\multirow{3}{*}{Sine\_Recurring}
+& DDM   & \textbf{0.81} & 0.87 & 0.80 & 75  & 0.4 & 0.6 \\
+& EDDM  & 0.48 & 0.49 & 0.67 & 139 & 4.4 & 1.0 \\
+& ADWIN & 0.66 & 0.54 & 0.93 & 47  & 2.9 & 0.2 \\
+\midrule
+\multirow{3}{*}{All}
+& DDM   & 0.34 & \textbf{0.70} & 0.32 & -- & \textbf{0.4} & 2.0 \\
+& EDDM  & 0.19 & 0.27 & 0.32 & -- & 8.9 & 2.0 \\
+& ADWIN & \textbf{0.44} & 0.44 & \textbf{0.51} & -- & 1.9 & \textbf{1.5} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Across the streams with known drifts:
+\begin{itemize}
+    \item \textbf{DDM} has the highest precision (0.70) and the fewest false alarms (0.04 per 1000 samples), but a recall of only 0.32.
+    \item \textbf{ADWIN} finds the most drifts (recall 0.51, 1.5 missed per run) and has the highest mean F1 (0.44).
+    \item \textbf{EDDM} raises the most false alarms (0.81 per 1000 samples, more than 20 per run on SEA with Safe) and has the lowest F1 (0.19). This average is driven by Safe: with PA, ADWIN raises more false alarms than EDDM (2.7 vs.\ 1.2 per run).
+\end{itemize}
+
+The best detector depends on the stream. ADWIN is best on both SEA streams, and DDM is best on Sine (F1 1.00 with PA). On SEA with PA, no detector finds any abrupt drift in any seed. Where EDDM detects a gradual drift it is the earliest (809 vs.\ 954 for DDM and 1040 for ADWIN), but it detects few of them. On Sine, ADWIN reacts fastest (47 samples). Fig.~\ref{fig:sine_timeline} shows a typical Sine run.
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/timeline_Sine_Recurring.png}
+    \caption{Rolling error (window 200) of UnimNeuron Safe and PA on Sine\_Recurring (seed 42) with the warnings (short, light marks) and alarms (long marks) of each detector; black dashed lines are the true drifts.}
+    \label{fig:sine_timeline}
+\end{figure*}
+
+\paragraph{Streams without ground truth}
+On the Hyperplane control, DDM raises no alarm, ADWIN almost none (0 and 0.02 per 1000 samples for Safe and PA) and EDDM 0.80--0.93 per 1000 samples. On Elec2, EDDM raises 6.1 (Safe) and 3.7 (PA) alarms per 1000 samples, against 1.3 and 0.18 for DDM and 0.83 and 0.09 for ADWIN.
+
+\paragraph{Cost}
+Each detector costs about half a microsecond per sample or less (ADWIN 0.21, EDDM 0.43, DDM 0.53 $\mu$s), which is on average below 0.12\% of the model's own update time.
+
+\subsubsection{Sensitivity Check: ADWIN on Error Increases Only}\label{subsec: sensitivity_check}
+
+\begin{table}[!t]
+\centering
+\caption{ADWIN with all alarms and with alarms on a rising error only (ground-truth streams, mean over 5 seeds and both models).}
+\label{tab:adwin_increase}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+ADWIN & F1 & Precision & Recall & FA per 1000 & Missed (of 3) \\
+\midrule
+All alarms     & 0.44 & 0.44 & 0.51 & 0.18 & 1.5 \\
+Increase only  & 0.50 & 0.71 & 0.44 & 0.03 & 1.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Keeping only the alarms on a rising error removes 83\% of ADWIN's false alarms and only a few true detections. Its precision then reaches DDM's level (0.71 vs 0.70) with a higher recall (0.44 vs 0.32), but this variant was not included in the statistical tests. The effect is largest on Sine with PA, where F1 rises from 0.57 to 1.00 and the 4.6 false alarms per run disappear: these alarms marked the drop of the error after the model had adapted to the new concept. On the Hyperplane control, the variant raises no alarm, and on Elec2 its alarms fall from 37 to 15 (Safe) and from 4 to 2 (PA). In the reset runs, it also removes most of ADWIN's losses on SEA with PA ($-0.8$ and $-0.3$ points instead of $-2.3$ and $-3.7$) and keeps the +7.2-point gain on Sine with PA.
+
+\subsection{Structural and Complexity Analysis}
+% COURSE-GUIDE: Examples: rule count, active features, pruning/merge events, operator distribution, stability, memory/time.
+
+Both variants reach \texttt{max\_rules} = 5 within the first samples and keep 5 rules. After burn-in no rule is born in any run, and the mean rule age at the end is close to the stream length. Averaged per stream, between 88\% and 98\% of the updates are rejected creations (883--983 per 1000 samples): the sample meets a rule-creation condition, a rule is created with support 1, and that rule is removed at once as the least supported. Because rule creation depends only on $x$, the log is identical for Safe and PA.
+
+The rate of rejected creations hardly changes around drifts. It is 480 vs 481 per 500 samples before vs after the SEA abrupt drifts, and 438 vs 442 on Sine. Around the alarms of every detector it is about 450–470 per 500 samples, both before and after. The drift is therefore not visible in the rule base, only in the error stream.
+
+\subsection{Usefulness of Alarms: Reset on Alarm}
+
+\begin{table}[!t]
+\centering
+\caption{Prequential accuracy without a detector and with a reset on every counted alarm (mean over seeds). Bold: gains above 5 points.}
+\label{tab:prequential_accuracy}
+\footnotesize
+\begin{tabular}{llcccc}
+\toprule
+Stream & Model & No detector & DDM & EDDM & ADWIN \\
+\midrule
+\multirow{2}{*}{SEA\_Abrupt}
+& Safe & 0.613 & 0.613 & 0.612 & 0.613 \\
+& PA   & 0.719 & 0.719 & 0.722 & 0.696 \\
+\midrule
+\multirow{2}{*}{SEA\_Gradual}
+& Safe & 0.613 & 0.613 & 0.613 & 0.613 \\
+& PA   & 0.716 & 0.716 & 0.719 & 0.679 \\
+\midrule
+\multirow{2}{*}{Sine\_Recurring}
+& Safe & 0.659 & 0.639 & 0.626 & 0.655 \\
+& PA   & 0.746 & \textbf{0.814} & 0.777 & \textbf{0.818} \\
+\midrule
+\multirow{2}{*}{Hyperplane}
+& Safe & 0.501 & 0.501 & 0.501 & 0.501 \\
+& PA   & 0.536 & 0.536 & 0.525 & 0.525 \\
+\midrule
+\multirow{2}{*}{Elec2}
+& Safe & 0.597 & 0.597 & 0.604 & 0.603 \\
+& PA   & 0.810 & 0.809 & 0.809 & 0.810 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Resets help clearly only on Sine with PA. Overall accuracy rises by 6.8 (DDM) and 7.2 (ADWIN) points, and accuracy inside the drift windows rises from 0.19 to 0.62 and 0.65. Elsewhere resets are close to neutral (at most +0.6 points, on Elec2 with Safe) or harmful. They cost 0.4--3.3 points on Sine with Safe, and ADWIN's resets cost 2.3 and 3.7 points on SEA with PA, where most of its alarms are false. The accuracy gain does not differ significantly between detectors (Friedman $p = 0.95$).
+
+\subsection{Statistical Analysis}
+% COURSE-GUIDE: Include a statistical procedure only when justified by the experimental design.
+% COURSE-GUIDE: Report effect sizes/uncertainty where appropriate; do not equate p-value with practical importance.
+Over all ground-truth streams the detectors differ in all three detection metrics, with small to moderate effects ($W = 0.13$--$0.33$), and all three differences remain significant after Holm correction. In the Nemenyi post-hoc test (Fig.~\ref{fig:cd_diagram}):
+
+\begin{itemize}
+    \item DDM raises significantly fewer false alarms than EDDM ($p = 0.004$) and ADWIN ($p = 0.0005$).
+    \item ADWIN misses significantly fewer drifts than EDDM ($p = 0.038$).
+    \item No pair differs significantly in F1; the closest is EDDM vs.\ ADWIN ($p = 0.053$).
+\end{itemize}
+
+Per regime, the uncorrected p-values are below 0.05 on gradual drift (F1 and false alarms) and on recurring drift (all three metrics), and above it on abrupt SEA drift, where all detectors perform poorly. However, no per-regime difference remains significant after Holm correction ($p_{\text{Holm}} \geq 0.12$). With 10 blocks per regime, these results only indicate a trend.
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/stats_cd_diagram.png}
+    \caption{Critical-difference diagrams of the mean ranks over the 30 ground-truth blocks; detectors joined by a bar are not significantly different (Nemenyi, $\alpha = 0.05$).}
+    \label{fig:cd_diagram}
+\end{figure}
+
+\subsection{Discussion}
+% COURSE-GUIDE: Suggested pattern: observation -> mechanism -> literature connection -> trade-off -> limitation.
+% COURSE-GUIDE: Explicitly discuss unexpected and negative results.
+
+\textbf{Detector choice matters, but as a trade-off.} The three detectors take significantly different decisions on the same error stream, and no detector is best on every criterion. DDM is conservative: it fires rarely and is usually right when it does, but it misses most SEA drifts. ADWIN finds more drifts at the cost of more false alarms than DDM. EDDM is dominated on these streams, with as many missed drifts as DDM and, on average, the most false alarms. In practice, ADWIN is preferable when missing a drift is costly and DDM when a false alarm is costly, for example when every alarm triggers an expensive retraining. Part of this trade-off comes from how the detectors are used rather than from their statistics. ADWIN also signals when the error falls, and when only its alarms on a rising error are kept, it is as precise as DDM while still finding more drifts (Section \ref{subsec: sensitivity_check}).
+
+\textbf{The effect on the error matters, not only the drift type.} On Sine the concept is reversed and every drift raises the error. With PA, where the increase is largest (67 points), all detectors find every drift. On SEA only the threshold changes, and the second drift lowers the error. DDM and EDDM are designed to react to a deterioration, so such a drift is hard for them to detect. An increase is not always sufficient either: the third abrupt SEA drift raises the error of Safe by 17 points, and ADWIN finds it in all five seeds, but DDM and EDDM in only one each. Comparing detectors by drift type alone, without the effect of the drift on the monitored model, can be misleading.
+
+\textbf{Hypotheses.}
+
+\begin{itemize}
+    \item \textbf{H1} (ADWIN raises fewer false alarms) is \textit{not supported}. DDM raises the fewest. ADWIN raises far fewer than EDDM on average, but this comes from Safe; with PA the order is reversed, and their ranks do not differ significantly ($p = 0.86$). Restricted to alarms on a rising error, ADWIN raises slightly fewer false alarms than DDM (0.03 vs.\ 0.04 per 1000 samples), but this variant was not tested statistically.
+
+    \item \textbf{H2} (EDDM reacts earlier to gradual drift but raises more false alarms) is \textit{partly supported}. Averaged over both models, EDDM raises the most false alarms on every stream, consistent with its sensitivity to the spacing of errors \cite{baena2006early}, but with PA it raises fewer than ADWIN on the streams with known drifts. Its earlier detection of gradual drift rests on few detected drifts and was not tested statistically.
+
+    \item \textbf{H3} (DDM does well on abrupt drift but is slower on gradual drift) is \textit{mixed}. DDM is the best detector on the abrupt reversals of Sine but almost never detects the abrupt SEA drifts (F1 0.04). It is slower on gradual drift (954 samples) than on Sine (75), but so are the other detectors.
+\end{itemize}
+
+\textbf{The rule base does not see real drift.} UnimNeuron creates rules from the position of $x$, and with \texttt{max\_rules} = 5 every new rule has the lowest support and is removed immediately. The set of rules is therefore fixed after the first samples: existing rules still make occasional centre and width updates, but adaptation relies mainly on the consequents. Since SEA and Sine change $P(y \mid x)$ and not $P(x)$, the antecedents have nothing to react to. This qualifies the common view that structural evolution handles drift \cite{lughofer2011handling}. Here, for real drift and a capped rule base, the error stream, and hence a detector, is the only place where the drift becomes visible.
+
+\textbf{Well-timed alarms are not necessarily useful.} A reset helps only when the old consequents are actively wrong and slow to unlearn, as for PA on the reversed Sine concept. When the old model still works, a reset throws away useful knowledge, so false alarms (ADWIN on SEA with PA) and even true alarms (all detectors on Sine with Safe) reduce accuracy. Usefulness therefore depends on the model and on the adaptation strategy, not only on detection quality.
+
+\textbf{Limitations.}
+
+\begin{itemize}
+    \item The study uses five seeds per synthetic stream and a single Elec2 run. Per regime there are only 10 blocks, and the Safe and PA blocks of one seed share the same stream, so they are not fully independent.
+
+    \item The detectors use River's default settings without tuning. The only variant tested is ADWIN restricted to error increases.
+
+    \item The per-regime tests have only 10 blocks each and do not survive Holm correction.
+
+    \item All tasks are binary. SEA's drifts change the error in different directions, and Safe is no better than the majority class there, which limits what the abrupt vs.\ gradual comparison can show.
+
+    \item Min--max scaling uses the range of the whole stream, inherited from the baseline, which leaks a little future information.
+
+    \item The adaptation tested is a full reset; partial strategies such as resetting only the consequents were not evaluated.
+\end{itemize}
+
+
+% ============================================================
+\section{Conclusions and Future Work}
+% ============================================================
+% COURSE-GUIDE: Recommended order: direct answer to RQ -> key evidence -> main limitation/trade-off -> realistic future work.
+% COURSE-GUIDE: Do not introduce new experiments, datasets, citations, or claims here.
+
+The choice of drift detector changes the drift decisions taken on UnimNeuron's error stream. DDM, EDDM and ADWIN differ significantly in F1, false alarms and missed drifts, with small to moderate effects, although no single pair differs significantly in F1. DDM gives the fewest false alarms and highest precision, ADWIN the fewest missed drifts and highest mean F1, and EDDM the most false alarms on average. Most of ADWIN's false alarms come from decreases of the error, so restricting it to error increases raises its precision from 0.44 to 0.71, at the cost of some recall (0.51 to 0.44); this variant was not tested statistically. Which drifts are detected depends on the detector and on how the drift changes the model's error: the large increases on Sine with PA are always found, while a drift can also lower the error. UnimNeuron's capped rule base does not react to real drift, so the change is visible only in the error stream. Resetting on alarms improves accuracy only when the drift reverses the concept, and we found no significant difference in gain between detectors.
+
+\textbf{Future work:} tune the detector thresholds on separate streams; use drifts with a controlled effect on the error; compare reset strategies that keep the antecedents and renew only the consequents; and allow rule replacement (a larger \texttt{max\_rules} or forgetting of rule support) to see whether structural adaptation can complement a detector.
+
+% ============================================================
+% COURSE-GUIDE: REFERENCES
+% ============================================================
+% COURSE-GUIDE: The entries below are only a small verified core set.
+% COURSE-GUIDE: Add topic-specific references from Subkit 2 and your literature search.
+% COURSE-GUIDE: Verify every reference manually against an authoritative source.
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
