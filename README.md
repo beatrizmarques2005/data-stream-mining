@@ -10,16 +10,26 @@ Data Stream Mining · Master in Data Science and Advanced Analytics · NOVA IMS 
 
 ```
 baseline/                 verbatim upstream code (never edited)
+baseline_reproduction/    reproduction of the baseline's experiments (milestone M3)
+  01_… to 04_….ipynb      environment and streams, UnimNeuron mechanics, model comparison, ablation
+  experiments/            run_baseline.py, runs the upstream scripts unchanged
+  helpers/                functions used by the four notebooks
+  results/                outputs of the reproduction
 extension/                our code
   streams.py              SEA, Sine and Hyperplane builders, Elec2 loader
   drift.py                detectors, alarm matching, metrics, prequential runs with resets and structural log
-  stats.py                Friedman, Kendall's W, Nemenyi
+  stats.py                Friedman, Kendall's W, Holm correction, Nemenyi
 notebooks/complete.ipynb  the full experiment
+results/                  outputs of the full experiment (config, error signals)
+  tables/                 CSV and LaTeX tables
+  figures/                PNG figures
 tests/                    pytest tests for extension/
 data/README.md            data provenance
-results/                  outputs of the notebook (tables/, figures/, config, error signals)
-baseline_reproduction/    reproduction of the baseline's experiments (milestone M3)
 docs/                     topic proposal and report draft
+guidelines.pdf            course project guidelines
+requirements.txt          direct dependencies
+requirements-lock.txt     exact versions used
+CONTRIBUTIONS.md          who did what
 ```
 
 ## Setup
