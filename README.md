@@ -25,7 +25,10 @@ results/                  outputs of the full experiment (config, error signals)
   figures/                PNG figures
 tests/                    pytest tests for extension/
 data/README.md            data provenance
-docs/                     topic proposal and report draft
+docs/
+  topic_proposal.pdf      topic proposal
+  report.pdf              final report
+  presentation.pdf        presentation slides
 guidelines.pdf            course project guidelines
 requirements.txt          direct dependencies
 requirements-lock.txt     exact versions used
